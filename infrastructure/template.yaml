@@ -1,0 +1,191 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: FogGuard — Winter Travel Intelligence (AWS Winter Hacks 2026)
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+  CorsAllowedOrigin:
+    Type: String
+    Default: https://main.example.amplifyapp.com
+  AlertCooldownMinutes:
+    Type: Number
+    Default: 30
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 256
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        FOGGUARD_ENV: !Ref EnvironmentName
+        STORAGE_BACKEND: dynamodb
+        DYNAMODB_TABLE_JOURNEYS: !Ref JourneysTable
+        DYNAMODB_TABLE_ASSESSMENTS: !Ref AssessmentsTable
+        DYNAMODB_TABLE_ALERTS: !Ref AlertsTable
+        DYNAMODB_TABLE_WEATHER_CACHE: !Ref WeatherCacheTable
+        SNS_ALERT_TOPIC_ARN: !Ref AlertsTopic
+        ALERT_COOLDOWN_MINUTES: !Ref AlertCooldownMinutes
+        FOGGUARD_CORS_ORIGINS: !Ref CorsAllowedOrigin
+
+Resources:
+  FogGuardHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref CorsAllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - X-Request-Id
+
+  FogGuardApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub fogguard-api-${EnvironmentName}
+      CodeUri: ../backend/
+      Handler: app.lambda_handler.api_handler
+      Description: FastAPI + Mangum handler for FogGuard REST API
+      Events:
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogGuardHttpApi
+            Path: /{proxy+}
+            Method: ANY
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JourneysTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssessmentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WeatherCacheTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertsTopic.TopicName
+
+  FogGuardMonitoringFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub fogguard-monitoring-${EnvironmentName}
+      CodeUri: ../backend/
+      Handler: app.lambda_handler.monitoring_handler
+      Description: Scheduled EventBridge handler to reassess active journeys and publish alerts
+      Timeout: 30
+      Events:
+        ScheduledSweep:
+          Type: Schedule
+          Properties:
+            Schedule: rate(15 minutes)
+            Name: !Sub fogguard-monitoring-sweep-${EnvironmentName}
+            Description: Periodic reassessment of monitored winter railway connections
+            Enabled: true
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JourneysTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssessmentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertsTopic.TopicName
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/fogguard-api-${EnvironmentName}
+      RetentionInDays: 14
+
+  MonitoringLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/fogguard-monitoring-${EnvironmentName}
+      RetentionInDays: 14
+
+  JourneysTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FogGuard-Journeys-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: journeyId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: journeyId
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  AssessmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FogGuard-Assessments-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: journeyId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: journeyId
+          KeyType: HASH
+        - AttributeName: createdAt
+          KeyType: RANGE
+
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FogGuard-Alerts-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: journeyId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: journeyId
+          KeyType: HASH
+        - AttributeName: createdAt
+          KeyType: RANGE
+
+  WeatherCacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub FogGuard-WeatherCache-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: cacheKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: cacheKey
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub fogguard-alerts-${EnvironmentName}
+      DisplayName: FogGuard Connection Alerts
+
+Outputs:
+  ApiEndpoint:
+    Description: HTTP API endpoint URL
+    Value: !Sub https://${FogGuardHttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  AlertsTopicArn:
+    Description: SNS Topic ARN for confirmed email alerts
+    Value: !Ref AlertsTopic

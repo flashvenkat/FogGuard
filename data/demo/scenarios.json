@@ -1,0 +1,287 @@
+{
+  "datasetNotice": "All train numbers, schedules, and delays in this file are deterministic synthetic demonstration scenarios created for FogGuard.",
+  "scenarios": [
+    {
+      "scenarioId": "scenario-a-safe",
+      "label": "Scenario A: Safe Connection",
+      "description": "Incoming train running close to schedule with ample transfer buffer and recent status update.",
+      "origin": "AGC",
+      "connectingStation": "NDLS",
+      "destination": "LKO",
+      "travelDate": "2026-12-20",
+      "requiredTransferMinutes": 25,
+      "mobilityExtraMinutes": 0,
+      "incomingTrain": {
+        "trainNumber": "90101",
+        "trainName": "Demo Yamuna Express (Synthetic)",
+        "scheduledArrival": "2026-12-20T06:30:00+05:30",
+        "reportedDelayMinutes": 8,
+        "delayUpdatedMinutesAgo": 4
+      },
+      "onwardTrain": {
+        "trainNumber": "90201",
+        "trainName": "Demo Gomti Winter Special (Synthetic)",
+        "scheduledDeparture": "2026-12-20T08:15:00+05:30",
+        "reportedDelayMinutes": 0
+      },
+      "weatherMode": "live_or_clear",
+      "fallbackWeather": {
+        "visibilityMeters": 3200,
+        "weatherCode": 2,
+        "temperatureC": 11.4,
+        "humidityPct": 72,
+        "dewPointC": 6.5,
+        "windSpeedKmh": 8.0,
+        "observedMinutesAgo": 6
+      },
+      "advanceSteps": [
+        { "reportedDelayMinutes": 18, "delayUpdatedMinutesAgo": 3 },
+        { "reportedDelayMinutes": 12, "delayUpdatedMinutesAgo": 2 }
+      ]
+    },
+    {
+      "scenarioId": "scenario-b-tight",
+      "label": "Scenario B: Tight Connection",
+      "description": "Moderate fog delay reduces transfer margin; connection remains possible but tight.",
+      "origin": "NDLS",
+      "connectingStation": "CNB",
+      "destination": "PRYJ",
+      "travelDate": "2026-12-20",
+      "requiredTransferMinutes": 20,
+      "mobilityExtraMinutes": 5,
+      "incomingTrain": {
+        "trainNumber": "90102",
+        "trainName": "Demo Kanpur Shatabdi (Synthetic)",
+        "scheduledArrival": "2026-12-20T07:20:00+05:30",
+        "reportedDelayMinutes": 35,
+        "delayUpdatedMinutesAgo": 12
+      },
+      "onwardTrain": {
+        "trainNumber": "90202",
+        "trainName": "Demo Sangam Link Express (Synthetic)",
+        "scheduledDeparture": "2026-12-20T08:30:00+05:30",
+        "reportedDelayMinutes": 0
+      },
+      "weatherMode": "fog_reduced",
+      "fallbackWeather": {
+        "visibilityMeters": 650,
+        "weatherCode": 45,
+        "temperatureC": 7.2,
+        "humidityPct": 95,
+        "dewPointC": 6.4,
+        "windSpeedKmh": 3.5,
+        "observedMinutesAgo": 8
+      },
+      "advanceSteps": [
+        { "reportedDelayMinutes": 52, "delayUpdatedMinutesAgo": 4 },
+        { "reportedDelayMinutes": 68, "delayUpdatedMinutesAgo": 2 }
+      ]
+    },
+    {
+      "scenarioId": "scenario-c-missed",
+      "label": "Scenario C: Likely Missed Connection",
+      "description": "Heavy winter fog delay creates a negative transfer buffer; alternative trains are recommended.",
+      "origin": "NDLS",
+      "connectingStation": "CNB",
+      "destination": "BSB",
+      "travelDate": "2026-12-20",
+      "requiredTransferMinutes": 20,
+      "mobilityExtraMinutes": 0,
+      "incomingTrain": {
+        "trainNumber": "90103",
+        "trainName": "Demo Magadh Winter Express (Synthetic)",
+        "scheduledArrival": "2026-12-20T05:45:00+05:30",
+        "reportedDelayMinutes": 95,
+        "delayUpdatedMinutesAgo": 5
+      },
+      "onwardTrain": {
+        "trainNumber": "90203",
+        "trainName": "Demo Kashi Vishwanath Link (Synthetic)",
+        "scheduledDeparture": "2026-12-20T07:10:00+05:30",
+        "reportedDelayMinutes": 0
+      },
+      "weatherMode": "dense_fog",
+      "fallbackWeather": {
+        "visibilityMeters": 140,
+        "weatherCode": 45,
+        "temperatureC": 5.8,
+        "humidityPct": 98,
+        "dewPointC": 5.5,
+        "windSpeedKmh": 2.0,
+        "observedMinutesAgo": 5
+      },
+      "advanceSteps": [
+        { "reportedDelayMinutes": 115, "delayUpdatedMinutesAgo": 3 },
+        { "reportedDelayMinutes": 130, "delayUpdatedMinutesAgo": 2 }
+      ]
+    },
+    {
+      "scenarioId": "scenario-d-stale",
+      "label": "Scenario D: Stale Railway Information",
+      "description": "Nominal buffer looks acceptable on paper, but the last railway status update is 48 minutes old.",
+      "origin": "GZB",
+      "connectingStation": "LKO",
+      "destination": "PNBE",
+      "travelDate": "2026-12-20",
+      "requiredTransferMinutes": 20,
+      "mobilityExtraMinutes": 0,
+      "incomingTrain": {
+        "trainNumber": "90104",
+        "trainName": "Demo Avadh Assam Special (Synthetic)",
+        "scheduledArrival": "2026-12-20T08:00:00+05:30",
+        "reportedDelayMinutes": 20,
+        "delayUpdatedMinutesAgo": 48
+      },
+      "onwardTrain": {
+        "trainNumber": "90204",
+        "trainName": "Demo Patliputra Express (Synthetic)",
+        "scheduledDeparture": "2026-12-20T09:15:00+05:30",
+        "reportedDelayMinutes": 0
+      },
+      "weatherMode": "fog_reduced",
+      "fallbackWeather": {
+        "visibilityMeters": 480,
+        "weatherCode": 45,
+        "temperatureC": 6.9,
+        "humidityPct": 94,
+        "dewPointC": 6.0,
+        "windSpeedKmh": 4.0,
+        "observedMinutesAgo": 10
+      },
+      "advanceSteps": [
+        { "reportedDelayMinutes": 45, "delayUpdatedMinutesAgo": 2 }
+      ]
+    },
+    {
+      "scenarioId": "scenario-e-weather-unavailable",
+      "label": "Scenario E: Weather API Unavailable",
+      "description": "Simulates weather provider outage; core railway buffer analysis continues with explicit missing-weather notice.",
+      "origin": "NDLS",
+      "connectingStation": "PRYJ",
+      "destination": "HWH",
+      "travelDate": "2026-12-20",
+      "requiredTransferMinutes": 20,
+      "mobilityExtraMinutes": 0,
+      "incomingTrain": {
+        "trainNumber": "90105",
+        "trainName": "Demo Prayagraj Rajdhani (Synthetic)",
+        "scheduledArrival": "2026-12-20T06:10:00+05:30",
+        "reportedDelayMinutes": 25,
+        "delayUpdatedMinutesAgo": 7
+      },
+      "onwardTrain": {
+        "trainNumber": "90205",
+        "trainName": "Demo Howrah Duronto Link (Synthetic)",
+        "scheduledDeparture": "2026-12-20T07:30:00+05:30",
+        "reportedDelayMinutes": 0
+      },
+      "weatherMode": "unavailable",
+      "fallbackWeather": null,
+      "advanceSteps": [
+        { "reportedDelayMinutes": 40, "delayUpdatedMinutesAgo": 3 }
+      ]
+    },
+    {
+      "scenarioId": "scenario-f-midnight",
+      "label": "Scenario F: Midnight Crossing Connection",
+      "description": "Incoming train arrives at 23:40 IST and onward train departs at 00:55 IST the next calendar day.",
+      "origin": "LKO",
+      "connectingStation": "DDU",
+      "destination": "PNBE",
+      "travelDate": "2026-12-20",
+      "requiredTransferMinutes": 20,
+      "mobilityExtraMinutes": 0,
+      "incomingTrain": {
+        "trainNumber": "90106",
+        "trainName": "Demo Kashi Night Mail (Synthetic)",
+        "scheduledArrival": "2026-12-20T23:40:00+05:30",
+        "reportedDelayMinutes": 25,
+        "delayUpdatedMinutesAgo": 6
+      },
+      "onwardTrain": {
+        "trainNumber": "90206",
+        "trainName": "Demo Magadh Dawn Express (Synthetic)",
+        "scheduledDeparture": "2026-12-21T00:55:00+05:30",
+        "reportedDelayMinutes": 0
+      },
+      "weatherMode": "dense_fog",
+      "fallbackWeather": {
+        "visibilityMeters": 180,
+        "weatherCode": 48,
+        "temperatureC": 5.1,
+        "humidityPct": 97,
+        "dewPointC": 4.7,
+        "windSpeedKmh": 2.5,
+        "observedMinutesAgo": 7
+      },
+      "advanceSteps": [
+        { "reportedDelayMinutes": 45, "delayUpdatedMinutesAgo": 2 }
+      ]
+    }
+  ],
+  "alternativeCatalog": [
+    {
+      "trainNumber": "90301",
+      "trainName": "Demo Lucknow Intercity (Synthetic)",
+      "fromStation": "NDLS",
+      "toStation": "LKO",
+      "departureOffsetMinutesFromScheduledArrival": 150,
+      "durationMinutes": 410,
+      "direct": true
+    },
+    {
+      "trainNumber": "90302",
+      "trainName": "Demo Prayagraj Sangam Express (Synthetic)",
+      "fromStation": "CNB",
+      "toStation": "PRYJ",
+      "departureOffsetMinutesFromScheduledArrival": 115,
+      "durationMinutes": 185,
+      "direct": true
+    },
+    {
+      "trainNumber": "90303",
+      "trainName": "Demo Kanpur-Varanasi Shatabdi Link (Synthetic)",
+      "fromStation": "CNB",
+      "toStation": "BSB",
+      "departureOffsetMinutesFromScheduledArrival": 140,
+      "durationMinutes": 290,
+      "direct": true
+    },
+    {
+      "trainNumber": "90304",
+      "trainName": "Demo Bundelkhand Express (Synthetic)",
+      "fromStation": "CNB",
+      "toStation": "BSB",
+      "departureOffsetMinutesFromScheduledArrival": 210,
+      "durationMinutes": 340,
+      "direct": true
+    },
+    {
+      "trainNumber": "90305",
+      "trainName": "Demo Patna Jan Shatabdi (Synthetic)",
+      "fromStation": "LKO",
+      "toStation": "PNBE",
+      "departureOffsetMinutesFromScheduledArrival": 135,
+      "durationMinutes": 460,
+      "direct": true
+    },
+    {
+      "trainNumber": "90306",
+      "trainName": "Demo Poorva Express (Synthetic)",
+      "fromStation": "PRYJ",
+      "toStation": "HWH",
+      "departureOffsetMinutesFromScheduledArrival": 160,
+      "durationMinutes": 780,
+      "direct": true
+    },
+    {
+      "trainNumber": "90307",
+      "trainName": "Demo Seemanchal Link (Synthetic)",
+      "fromStation": "DDU",
+      "toStation": "PNBE",
+      "departureOffsetMinutesFromScheduledArrival": 130,
+      "durationMinutes": 195,
+      "direct": true
+    }
+  ]
+}

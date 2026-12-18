@@ -1,0 +1,102 @@
+[
+  {
+    "code": "NDLS",
+    "name": "New Delhi",
+    "city": "New Delhi",
+    "state": "Delhi",
+    "lat": 28.6419,
+    "lon": 77.2194,
+    "defaultTransferMinutes": 25,
+    "fogProne": true
+  },
+  {
+    "code": "CNB",
+    "name": "Kanpur Central",
+    "city": "Kanpur",
+    "state": "Uttar Pradesh",
+    "lat": 26.4539,
+    "lon": 80.3511,
+    "defaultTransferMinutes": 20,
+    "fogProne": true
+  },
+  {
+    "code": "LKO",
+    "name": "Lucknow Charbagh NR",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "lat": 26.8318,
+    "lon": 80.9191,
+    "defaultTransferMinutes": 20,
+    "fogProne": true
+  },
+  {
+    "code": "PRYJ",
+    "name": "Prayagraj Junction",
+    "city": "Prayagraj",
+    "state": "Uttar Pradesh",
+    "lat": 25.4461,
+    "lon": 81.8256,
+    "defaultTransferMinutes": 20,
+    "fogProne": true
+  },
+  {
+    "code": "BSB",
+    "name": "Varanasi Junction",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "lat": 25.3292,
+    "lon": 82.9866,
+    "defaultTransferMinutes": 20,
+    "fogProne": true
+  },
+  {
+    "code": "AGC",
+    "name": "Agra Cantt",
+    "city": "Agra",
+    "state": "Uttar Pradesh",
+    "lat": 27.1578,
+    "lon": 77.9901,
+    "defaultTransferMinutes": 18,
+    "fogProne": true
+  },
+  {
+    "code": "GZB",
+    "name": "Ghaziabad Junction",
+    "city": "Ghaziabad",
+    "state": "Uttar Pradesh",
+    "lat": 28.6502,
+    "lon": 77.4319,
+    "defaultTransferMinutes": 15,
+    "fogProne": true
+  },
+  {
+    "code": "DDU",
+    "name": "Pt. Deen Dayal Upadhyaya Jn",
+    "city": "Mughalsarai",
+    "state": "Uttar Pradesh",
+    "lat": 25.2768,
+    "lon": 83.1189,
+    "defaultTransferMinutes": 20,
+    "fogProne": true
+  },
+  {
+    "code": "PNBE",
+    "name": "Patna Junction",
+    "city": "Patna",
+    "state": "Bihar",
+    "lat": 25.6031,
+    "lon": 85.1376,
+    "defaultTransferMinutes": 22,
+    "fogProne": true
+  },
+  {
+    "code": "HWH",
+    "name": "Howrah Junction",
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "lat": 22.5839,
+    "lon": 88.3426,
+    "defaultTransferMinutes": 25,
+    "fogProne": false
+  }
+]
