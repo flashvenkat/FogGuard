@@ -13,6 +13,12 @@ Parameters:
   AlertCooldownMinutes:
     Type: Number
     Default: 30
+  ApiExecutionRoleArn:
+    Type: String
+    Default: arn:aws:iam::443618463182:role/fogguard-api-dev-role
+  MonitoringExecutionRoleArn:
+    Type: String
+    Default: arn:aws:iam::443618463182:role/fogguard-monitoring-dev-role
 
 Globals:
   Function:
@@ -56,10 +62,12 @@ Resources:
 
   FogGuardApiFunction:
     Type: AWS::Serverless::Function
+    DependsOn: ApiLogGroup
     Properties:
       FunctionName: !Sub fogguard-api-${EnvironmentName}
       CodeUri: ../backend/
       Handler: app.lambda_handler.api_handler
+      Role: !Ref ApiExecutionRoleArn
       Description: FastAPI + Mangum handler for FogGuard REST API
       Events:
         ApiProxy:
@@ -68,25 +76,15 @@ Resources:
             ApiId: !Ref FogGuardHttpApi
             Path: /{proxy+}
             Method: ANY
-      Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref JourneysTable
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AssessmentsTable
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AlertsTable
-        - Statement:
-            - Effect: Allow
-              Action:
-                - dynamodb:Query
-              Resource: !Sub ${JourneysTable.Arn}/index/monitoring-index
 
   FogGuardMonitoringFunction:
     Type: AWS::Serverless::Function
+    DependsOn: MonitoringLogGroup
     Properties:
       FunctionName: !Sub fogguard-monitoring-${EnvironmentName}
       CodeUri: ../backend/
       Handler: app.lambda_handler.monitoring_handler
+      Role: !Ref MonitoringExecutionRoleArn
       Description: Scheduled EventBridge handler to reassess active non-expired journeys in bounded batches
       Timeout: 30
       Events:
@@ -97,20 +95,6 @@ Resources:
             Name: !Sub fogguard-monitoring-sweep-${EnvironmentName}
             Description: Periodic reassessment of monitored winter railway connections
             Enabled: true
-      Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref JourneysTable
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AssessmentsTable
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AlertsTable
-        - Statement:
-            - Effect: Allow
-              Action:
-                - dynamodb:Query
-              Resource: !Sub ${JourneysTable.Arn}/index/monitoring-index
-        - SNSPublishMessagePolicy:
-            TopicName: !GetAtt AlertsTopic.TopicName
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup

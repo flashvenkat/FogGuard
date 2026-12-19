@@ -1,0 +1,195 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudFormationDeployFogGuardDev",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:DeleteChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStackResource",
+        "cloudformation:DescribeStackResources",
+        "cloudformation:DescribeStacks",
+        "cloudformation:ExecuteChangeSet",
+        "cloudformation:GetTemplate",
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:ListStackResources",
+        "cloudformation:ValidateTemplate"
+      ],
+      "Resource": "arn:aws:cloudformation:ap-south-1:443618463182:stack/fogguard-dev/*"
+    },
+    {
+      "Sid": "CloudFormationTransformAndValidate",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:ValidateTemplate"
+      ],
+      "Resource": "arn:aws:cloudformation:ap-south-1:aws:transform/Serverless-2016-10-31"
+    },
+    {
+      "Sid": "SamArtifactBucketAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::fogguard-sam-artifacts-443618463182-ap-south-1"
+    },
+    {
+      "Sid": "SamArtifactObjectAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::fogguard-sam-artifacts-443618463182-ap-south-1/*"
+    },
+    {
+      "Sid": "PassPreCreatedLambdaExecutionRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::443618463182:role/fogguard-api-dev-role",
+        "arn:aws:iam::443618463182:role/fogguard-monitoring-dev-role"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ReadPreCreatedLambdaExecutionRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::443618463182:role/fogguard-api-dev-role",
+        "arn:aws:iam::443618463182:role/fogguard-monitoring-dev-role"
+      ]
+    },
+    {
+      "Sid": "ManageFogGuardLambdaFunctions",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:AddPermission",
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetPolicy",
+        "lambda:ListTags",
+        "lambda:RemovePermission",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:lambda:ap-south-1:443618463182:function:fogguard-api-dev",
+        "arn:aws:lambda:ap-south-1:443618463182:function:fogguard-monitoring-dev"
+      ]
+    },
+    {
+      "Sid": "ManageFogGuardHttpApi",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:DELETE",
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "apigateway:TagResource",
+        "apigateway:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis",
+        "arn:aws:apigateway:ap-south-1::/apis/*",
+        "arn:aws:apigateway:ap-south-1::/tags/*"
+      ]
+    },
+    {
+      "Sid": "ManageFogGuardDynamoDBTables",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:UpdateTable",
+        "dynamodb:UpdateTimeToLive"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:443618463182:table/FogGuard-Journeys-dev",
+        "arn:aws:dynamodb:ap-south-1:443618463182:table/FogGuard-Assessments-dev",
+        "arn:aws:dynamodb:ap-south-1:443618463182:table/FogGuard-Alerts-dev"
+      ]
+    },
+    {
+      "Sid": "ManageFogGuardEventBridgeRule",
+      "Effect": "Allow",
+      "Action": [
+        "events:DeleteRule",
+        "events:DescribeRule",
+        "events:DisableRule",
+        "events:EnableRule",
+        "events:ListTagsForResource",
+        "events:ListTargetsByRule",
+        "events:PutRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:TagResource",
+        "events:UntagResource"
+      ],
+      "Resource": "arn:aws:events:ap-south-1:443618463182:rule/fogguard-monitoring-sweep-dev"
+    },
+    {
+      "Sid": "ManageFogGuardSnsTopic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:DeleteTopic",
+        "sns:GetTopicAttributes",
+        "sns:ListTagsForResource",
+        "sns:SetTopicAttributes",
+        "sns:TagResource",
+        "sns:UntagResource"
+      ],
+      "Resource": "arn:aws:sns:ap-south-1:443618463182:fogguard-alerts-dev"
+    },
+    {
+      "Sid": "ManageFogGuardLogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:DescribeLogGroups",
+        "logs:ListTagsForResource",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:ap-south-1:443618463182:log-group:/aws/lambda/fogguard-api-dev",
+        "arn:aws:logs:ap-south-1:443618463182:log-group:/aws/lambda/fogguard-api-dev:*",
+        "arn:aws:logs:ap-south-1:443618463182:log-group:/aws/lambda/fogguard-monitoring-dev",
+        "arn:aws:logs:ap-south-1:443618463182:log-group:/aws/lambda/fogguard-monitoring-dev:*"
+      ]
+    },
+    {
+      "Sid": "DescribeLogGroupsList",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "arn:aws:logs:ap-south-1:443618463182:log-group:*"
+    }
+  ]
+}

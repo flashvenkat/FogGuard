@@ -2,9 +2,10 @@ version = 0.1
 
 [default.deploy.parameters]
 stack_name = "fogguard-dev"
-resolve_s3 = true
+resolve_s3 = false
+s3_bucket = "fogguard-sam-artifacts-443618463182-ap-south-1"
 s3_prefix = "fogguard-dev"
 region = "ap-south-1"
+profile = "fogguard"
 confirm_changeset = true
-capabilities = "CAPABILITY_IAM"
 parameter_overrides = "EnvironmentName=dev CorsAllowedOrigin=http://localhost:5173"

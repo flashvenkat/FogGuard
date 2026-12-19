@@ -1,0 +1,51 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "FogGuardDynamoDBTableAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable",
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:UpdateItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:443618463182:table/FogGuard-Journeys-dev",
+        "arn:aws:dynamodb:ap-south-1:443618463182:table/FogGuard-Assessments-dev",
+        "arn:aws:dynamodb:ap-south-1:443618463182:table/FogGuard-Alerts-dev"
+      ]
+    },
+    {
+      "Sid": "FogGuardJourneysMonitoringIndexQuery",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-south-1:443618463182:table/FogGuard-Journeys-dev/index/monitoring-index"
+    },
+    {
+      "Sid": "FogGuardMonitoringSnsPublish",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish"
+      ],
+      "Resource": "arn:aws:sns:ap-south-1:443618463182:fogguard-alerts-dev"
+    },
+    {
+      "Sid": "FogGuardMonitoringCloudWatchLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-south-1:443618463182:log-group:/aws/lambda/fogguard-monitoring-dev:*"
+    }
+  ]
+}
