@@ -39,7 +39,16 @@ def run_prod_e2e() -> None:
             else None,
         )
 
-        # 1. Landing page + EN/HI/TE (start from /; note direct /planner 404 until Amplify SPA rewrite is added)
+        # 1. Verify SPA direct route navigation (/planner, /methodology, /about)
+        for route, expected in [
+            ("/planner", "Scenario A: Safe Connection"),
+            ("/methodology", "Risk vs. Confidence Separation"),
+            ("/about", "About FogGuard"),
+        ]:
+            page.goto(f"{PROD_URL}{route}", wait_until="networkidle")
+            page.wait_for_selector(f"text={expected}")
+
+        # 2. Landing page + EN/HI/TE
         page.goto(PROD_URL, wait_until="networkidle")
         assert page.get_by_text("Navigate uncertainty. Arrive with confidence.").is_visible()
         page.screenshot(path=str(SCREENSHOT_DIR / "prod_01_landing_desktop.png"), full_page=True)
@@ -72,6 +81,10 @@ def run_prod_e2e() -> None:
 
         # Simulate delay -> CRITICAL
         page.get_by_role("button", name="Simulate Delay Update").click()
+        page.wait_for_selector("text=CRITICAL RISK")
+
+        # Reload persistence (DynamoDB + Amplify Gen 3 SPA fallback)
+        page.reload(wait_until="networkidle")
         page.wait_for_selector("text=CRITICAL RISK")
 
         # Alternatives (SPA client-side navigation)
