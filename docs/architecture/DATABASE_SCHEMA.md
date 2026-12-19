@@ -4,17 +4,16 @@ Defined in `infrastructure/template.yaml` using `PAY_PER_REQUEST` (on-demand) bi
 
 1. **`FogGuard-Journeys-{env}`**
    - Partition Key: `journeyId` (String)
-   - TTL Attribute: `expiresAt` (Epoch seconds, 3-day default retention for demo/temporary journeys)
-   - Stores journey configuration, `monitoringEnabled` flag, and latest assessment snapshot.
+   - GSI: `monitoring-index` (Partition Key: `monitoringEnabled`)
+   - TTL Attribute: `expiresAt` (3-day default retention for temporary journeys & preferences)
+   - Stores journey configuration, hashed `ownerHash`, `monitoringEnabled`, `demoStepIndex`, and latest assessment snapshot.
 
 2. **`FogGuard-Assessments-{env}`**
    - Partition Key: `journeyId` (String), Sort Key: `createdAt` (ISO-8601 UTC String)
-   - Stores immutable historical risk assessment snapshots for auditability and trend inspection.
+   - TTL Attribute: `expiresAt` (7-day retention)
 
 3. **`FogGuard-Alerts-{env}`**
    - Partition Key: `journeyId` (String), Sort Key: `createdAt` (ISO-8601 UTC String)
-   - Stores `alertId`, `eventType`, `previousRisk`, `currentRisk`, `deduplicationKey`, and `deliveryStatus`.
+   - TTL Attribute: `expiresAt` (7-day retention)
 
-4. **`FogGuard-WeatherCache-{env}`**
-   - Partition Key: `cacheKey` (String)
-   - TTL Attribute: `expiresAt` (15-minute cache window for Open-Meteo responses).
+*(Note: The previously planned `WeatherCache` DynamoDB table was removed as unused; weather caching uses in-memory per-container TTL with dynamic freshness recalculation.)*

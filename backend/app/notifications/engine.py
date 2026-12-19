@@ -39,9 +39,13 @@ class NotificationEngine:
     def __init__(self, repo: StorageRepository) -> None:
         self.repo = repo
         self.sns_topic_arn = os.getenv("SNS_ALERT_TOPIC_ARN", "").strip()
+        self.allow_admin_test_sns = (
+            os.getenv("ALLOW_ADMIN_TEST_SNS", "false").lower() == "true"
+        )
 
     def _publish_sns(self, subject: str, message: str) -> str:
-        if not self.sns_topic_arn:
+        # Public email subscriptions are disabled; SNS is restricted to admin-controlled test topic
+        if not self.sns_topic_arn or not self.allow_admin_test_sns:
             return "IN_APP_RECORDED"
         try:
             import boto3
@@ -104,15 +108,20 @@ class NotificationEngine:
         if any(a.deduplicationKey == dedup_key for a in existing_alerts):
             return None
 
+        buf_str = (
+            f"{current.nominalBufferMinutes} min"
+            if current.nominalBufferMinutes is not None
+            else "unavailable"
+        )
         if event_type == AlertEventType.RISK_CRITICAL:
             msg = (
                 f"FogGuard: Your {journey.connectingStation} connection is now CRITICAL risk "
-                f"(nominal buffer: {current.nominalBufferMinutes} min). Review alternatives immediately."
+                f"(nominal buffer: {buf_str}). Review alternatives immediately."
             )
         elif event_type == AlertEventType.RISK_INCREASED:
             msg = (
                 f"FogGuard: Your {journey.connectingStation} connection risk increased to {curr_risk.value} "
-                f"(nominal buffer: {current.nominalBufferMinutes} min)."
+                f"(nominal buffer: {buf_str})."
             )
         elif event_type == AlertEventType.DATA_STALE:
             msg = (
@@ -122,7 +131,7 @@ class NotificationEngine:
         elif event_type == AlertEventType.DELAY_UPDATED:
             msg = (
                 f"FogGuard: Delay updated for {journey.connectingStation} connection — "
-                f"risk is {curr_risk.value} (buffer: {current.nominalBufferMinutes} min)."
+                f"risk is {curr_risk.value} (buffer: {buf_str})."
             )
         else:
             msg = (
@@ -131,7 +140,7 @@ class NotificationEngine:
             )
 
         delivery_status = "IN_APP_RECORDED"
-        if prefs.emailEnabled and self.sns_topic_arn:
+        if self.allow_admin_test_sns and self.sns_topic_arn:
             delivery_status = self._publish_sns(
                 f"FogGuard Alert: {journey.connectingStation} ({curr_risk.value})",
                 msg,

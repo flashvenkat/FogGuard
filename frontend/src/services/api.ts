@@ -12,16 +12,16 @@ function getSessionToken(): string {
   const key = "fogguard_session_token";
   try {
     let tok = window.localStorage.getItem(key);
-    if (!tok) {
+    if (!tok || tok.length < 16) {
       tok =
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
-          : `sess-${Math.random().toString(36).slice(2, 14)}`;
+          : `sess-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
       window.localStorage.setItem(key, tok);
     }
     return tok;
   } catch {
-    return "anonymous-session";
+    return `sess-mem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 }
 

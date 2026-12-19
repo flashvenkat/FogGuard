@@ -11,7 +11,6 @@ from app.models.schemas import (
     JourneyUpdateRequest,
     MonitoringToggleRequest,
     NotificationPreferences,
-    RiskAssessment,
 )
 from app.notifications.engine import NotificationEngine
 from app.providers.railway import DemoRailwayProvider, ManualRailwayProvider
@@ -34,14 +33,15 @@ class JourneyService:
         self.demo_provider = DemoRailwayProvider()
         self.manual_provider = ManualRailwayProvider()
 
-    async def create_journey(self, req: JourneyCreateRequest) -> JourneyDetailResponse:
+    async def create_journey(
+        self, req: JourneyCreateRequest, owner_hash: str
+    ) -> JourneyDetailResponse:
         now = datetime.now(timezone.utc)
         journey_id = f"jrn-{uuid.uuid4().hex[:12]}"
         expires_epoch = int((now + timedelta(days=3)).timestamp())
 
         journey = JourneyRecord(
             journeyId=journey_id,
-            ownerId=req.ownerId,
             origin=req.origin.upper(),
             destination=req.destination.upper(),
             connectingStation=req.connectingStation.upper(),
@@ -53,12 +53,13 @@ class JourneyService:
             platformUncertaintyMinutes=req.platformUncertaintyMinutes,
             sourceMode=req.sourceMode,
             scenarioId=req.scenarioId,
+            demoStepIndex=0,
             monitoringEnabled=False,
             createdAtUtc=now,
             updatedAtUtc=now,
             expiresAtEpoch=expires_epoch,
         )
-        self.repo.save_journey(journey)
+        self.repo.save_journey(journey, owner_hash=owner_hash)
         return await self.assess_and_assemble(journey)
 
     async def assess_and_assemble(
@@ -134,20 +135,24 @@ class JourneyService:
         if not journey:
             return None
         journey.monitoringEnabled = req.enabled
+        # Public email subscriptions disabled until per-recipient verification is implemented
         prefs = NotificationPreferences(
             journeyId=journey_id,
             inAppEnabled=True,
-            emailEnabled=req.emailEnabled,
-            emailAddress=req.emailAddress,
+            emailEnabled=False,
+            emailAddress=None,
             cooldownMinutes=req.cooldownMinutes,
-            snsSubscriptionStatus="PENDING_CONFIRMATION" if req.emailEnabled and req.emailAddress else "NOT_CONFIGURED",
+            snsSubscriptionStatus="NOT_CONFIGURED",
         )
         self.repo.save_preferences(prefs)
         return await self.assess_and_assemble(journey, force_monitoring_event=req.enabled)
 
-    async def refresh_all_monitored(self) -> list[AlertRecord]:
+    async def refresh_monitored_journeys(
+        self, owner_hash: str | None = None, limit: int = 25
+    ) -> list[AlertRecord]:
         generated: list[AlertRecord] = []
-        for journey in self.repo.list_monitored_journeys():
+        journeys = self.repo.list_monitored_journeys(owner_hash=owner_hash, limit=limit)
+        for journey in journeys:
             prev = self.repo.get_latest_assessment(journey.journeyId)
             res = await self.assess_and_assemble(journey, force_monitoring_event=True)
             if res.alerts:

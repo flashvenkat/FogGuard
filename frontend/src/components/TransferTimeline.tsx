@@ -10,19 +10,28 @@ export function TransferTimeline({ assessment }: { assessment: RiskAssessment })
     },
     {
       label: "Reported / Effective Arrival",
-      time: formatIstTime(assessment.effectiveArrivalUtc),
-      tone: "bg-sky-400",
+      time: assessment.effectiveArrivalUtc
+        ? formatIstTime(assessment.effectiveArrivalUtc)
+        : "Unavailable (delay missing)",
+      tone: assessment.effectiveArrivalUtc ? "bg-sky-400" : "bg-slate-500",
     },
     {
       label: "Latest Plausible Arrival",
-      time: formatIstTime(assessment.latestPlausibleArrivalUtc),
-      tone: "bg-amber-400",
+      time: assessment.latestPlausibleArrivalUtc
+        ? formatIstTime(assessment.latestPlausibleArrivalUtc)
+        : "Unavailable",
+      tone: assessment.latestPlausibleArrivalUtc ? "bg-amber-400" : "bg-slate-500",
     },
     {
       label: `Transfer Required (${assessment.requiredTransferMinutes}m)`,
-      time: `Nominal buffer: ${formatMinutes(assessment.nominalBufferMinutes)}`,
+      time:
+        assessment.nominalBufferMinutes !== null
+          ? `Nominal buffer: ${formatMinutes(assessment.nominalBufferMinutes)}`
+          : "Nominal buffer: Unavailable",
       tone:
-        assessment.nominalBufferMinutes < 0
+        assessment.nominalBufferMinutes === null
+          ? "bg-slate-500"
+          : assessment.nominalBufferMinutes < 0
           ? "bg-red-500"
           : assessment.nominalBufferMinutes < 15
           ? "bg-amber-500"

@@ -103,7 +103,12 @@ class JourneyCreateRequest(BaseModel):
     platformUncertaintyMinutes: int = Field(default=0, ge=0, le=60)
     sourceMode: Literal["DEMO", "MANUAL"] = "MANUAL"
     scenarioId: str | None = None
-    ownerId: str = Field(default="anonymous-session", max_length=64)
+
+    @field_validator("travelDate")
+    @classmethod
+    def validate_calendar_date(cls, v: str) -> str:
+        datetime.strptime(v, "%Y-%m-%d")
+        return v
 
 
 class JourneyUpdateRequest(BaseModel):
@@ -151,16 +156,25 @@ class RiskAssessment(BaseModel):
     journeyId: str
     riskLevel: RiskLevel
     confidenceLevel: ConfidenceLevel
-    heuristicRiskIndex: int = Field(..., ge=0, le=100, description="Heuristic index (0-100), NOT a statistical probability")
+    heuristicRiskIndex: int | None = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="Heuristic index (0-100), NOT a statistical probability. Null when risk is UNKNOWN.",
+    )
     scheduledArrivalUtc: datetime
-    effectiveArrivalUtc: datetime
-    earliestPlausibleArrivalUtc: datetime
-    latestPlausibleArrivalUtc: datetime
+    effectiveArrivalUtc: datetime | None = None
+    earliestPlausibleArrivalUtc: datetime | None = None
+    latestPlausibleArrivalUtc: datetime | None = None
     onwardDepartureUtc: datetime
     effectiveOnwardDepartureUtc: datetime
     requiredTransferMinutes: int
-    nominalBufferMinutes: int
-    conservativeBufferMinutes: int
+    nominalBufferMinutes: int | None = None
+    conservativeBufferMinutes: int | None = None
+    uncertaintyAssumptionNote: str = (
+        "Arrival uncertainty margins are heuristic assumptions based on update age and visibility, "
+        "not statistically calibrated railway delay distributions."
+    )
     explanation: str
     topFactors: list[RiskFactor]
     dataQualityWarnings: list[str]
@@ -218,7 +232,6 @@ class MonitoringToggleRequest(BaseModel):
 
 class JourneyRecord(BaseModel):
     journeyId: str
-    ownerId: str
     origin: str
     destination: str
     connectingStation: str
@@ -230,6 +243,7 @@ class JourneyRecord(BaseModel):
     platformUncertaintyMinutes: int
     sourceMode: Literal["DEMO", "MANUAL"]
     scenarioId: str | None = None
+    demoStepIndex: int = 0
     monitoringEnabled: bool = False
     createdAtUtc: datetime
     updatedAtUtc: datetime

@@ -108,13 +108,21 @@ class OpenMeteoWeatherProvider(WeatherProvider):
                 code, station_name, f"Station '{code}' coordinates not found.", now_utc
             )
 
-        # Check cache
+        # Check cache and recalculate freshness dynamically
         cached = self._cache.get(code)
         if cached:
             cached_at, snap = cached
             if (now_utc - cached_at).total_seconds() < self.cache_ttl_seconds:
+                freshness, age_min = compute_weather_freshness(
+                    snap.sourceMetadata.observedAt, now_utc
+                )
                 meta = snap.sourceMetadata.model_copy(
-                    update={"sourceType": SourceType.CACHED, "retrievedAt": now_utc}
+                    update={
+                        "sourceType": SourceType.CACHED,
+                        "retrievedAt": now_utc,
+                        "freshness": freshness,
+                        "ageMinutes": age_min,
+                    }
                 )
                 return snap.model_copy(update={"sourceMetadata": meta})
 
@@ -165,7 +173,9 @@ class OpenMeteoWeatherProvider(WeatherProvider):
             )
             wmo = current.get("weather_code")
             freshness, age_min = compute_weather_freshness(obs_at, now_utc)
-            notes = ["Live observation from Open-Meteo (CC-BY 4.0)."]
+            notes = [
+                "Model-derived current & hourly forecast from Open-Meteo (CC-BY 4.0); represents current station conditions, not guaranteed arrival-time weather."
+            ]
             if visibility_m is None:
                 notes.append("Visibility field was not returned for this grid cell.")
 

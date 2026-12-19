@@ -11,17 +11,12 @@ interface MonitoringPageProps {
 }
 
 export function MonitoringPage({ activeDetail, onJourneyLoaded }: MonitoringPageProps) {
-  const [emailEnabled, setEmailEnabled] = useState(
-    activeDetail?.preferences.emailEnabled ?? false
-  );
-  const [emailAddress, setEmailAddress] = useState(
-    activeDetail?.preferences.emailAddress ?? ""
-  );
   const [cooldown, setCooldown] = useState(
     String(activeDetail?.preferences.cooldownMinutes ?? 30)
   );
   const [busy, setBusy] = useState(false);
   const [sweepMsg, setSweepMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!activeDetail) {
     return (
@@ -45,15 +40,18 @@ export function MonitoringPage({ activeDetail, onJourneyLoaded }: MonitoringPage
   async function handleSaveMonitoring(enable: boolean) {
     setBusy(true);
     setSweepMsg(null);
+    setErrorMsg(null);
     try {
       const updated = await api.toggleMonitoring(
         journey.journeyId,
         enable,
-        emailEnabled,
-        emailEnabled && emailAddress ? emailAddress : null,
+        false,
+        null,
         Number(cooldown) || 30
       );
       onJourneyLoaded(updated);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to update monitoring settings");
     } finally {
       setBusy(false);
     }
@@ -62,11 +60,14 @@ export function MonitoringPage({ activeDetail, onJourneyLoaded }: MonitoringPage
   async function handleManualSweep() {
     setBusy(true);
     setSweepMsg(null);
+    setErrorMsg(null);
     try {
       const generated = await api.runMonitoringSweep();
       const refreshed = await api.getJourney(journey.journeyId);
       onJourneyLoaded(refreshed);
       setSweepMsg(`Monitoring sweep completed (${generated.length} new alert(s) generated).`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Monitoring sweep failed");
     } finally {
       setBusy(false);
     }
@@ -77,10 +78,16 @@ export function MonitoringPage({ activeDetail, onJourneyLoaded }: MonitoringPage
       <div>
         <h1 className="text-2xl font-bold text-white">Alerts & AWS Monitoring Workflow</h1>
         <p className="mt-1 text-sm text-slate-300">
-          In production, Amazon EventBridge triggers scheduled reassessment via AWS Lambda and
-          publishes confirmed email alerts through Amazon SNS.
+          Monitoring reassesses user-entered or demo railway information, live weather visibility,
+          and data freshness. It does not automatically fetch live Indian Railways delays.
         </p>
       </div>
+
+      {errorMsg && (
+        <div role="alert" className="rounded-lg border border-red-500/60 bg-red-950/70 p-3 text-sm text-red-200">
+          {errorMsg}
+        </div>
+      )}
 
       <section className="rounded-xl border border-slate-800 bg-[#102338] p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -111,27 +118,12 @@ export function MonitoringPage({ activeDetail, onJourneyLoaded }: MonitoringPage
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <label className="flex items-center gap-2 text-xs text-slate-200">
-            <input
-              type="checkbox"
-              checked={emailEnabled}
-              onChange={(e) => setEmailEnabled(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-600"
-            />
-            <span>Enable AWS SNS Email Alerts (requires confirmed subscription)</span>
-          </label>
-
-          <label className="text-xs text-slate-300">
-            Email Address (Optional)
-            <input
-              type="email"
-              value={emailAddress}
-              onChange={(e) => setEmailAddress(e.target.value)}
-              placeholder="passenger@example.com"
-              className="mt-1 w-full rounded border border-slate-700 bg-[#081421] px-3 py-1.5 text-sm text-white"
-            />
-          </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-lg border border-slate-700 bg-[#081421]/60 p-3 text-xs text-slate-300">
+            <strong className="text-amber-300 block mb-1">In-App Alerts Active</strong>
+            Public email subscriptions are disabled until per-recipient verification is implemented.
+            SNS publishing is restricted to an admin-controlled test topic.
+          </div>
 
           <label className="text-xs text-slate-300">
             Alert Cooldown (minutes)

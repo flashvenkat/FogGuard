@@ -174,7 +174,9 @@ export function DashboardPage({
         <div className="rounded-xl border border-slate-800 bg-[#102338] p-4">
           <div className="text-xs text-slate-400">{t.nominalBuffer}</div>
           <div className="mt-1 text-2xl font-bold text-white">
-            {formatMinutes(assessment.nominalBufferMinutes)}
+            {assessment.nominalBufferMinutes !== null
+              ? formatMinutes(assessment.nominalBufferMinutes)
+              : "Unavailable"}
           </div>
           <div className="mt-1 text-xs text-slate-400">
             After {assessment.requiredTransferMinutes}m transfer
@@ -184,7 +186,9 @@ export function DashboardPage({
         <div className="rounded-xl border border-slate-800 bg-[#102338] p-4">
           <div className="text-xs text-slate-400">{t.conservativeBuffer}</div>
           <div className="mt-1 text-2xl font-bold text-white">
-            {formatMinutes(assessment.conservativeBufferMinutes)}
+            {assessment.conservativeBufferMinutes !== null
+              ? formatMinutes(assessment.conservativeBufferMinutes)
+              : "Unavailable"}
           </div>
           <div className="mt-1 text-xs text-slate-400">
             Using latest plausible arrival
@@ -193,18 +197,26 @@ export function DashboardPage({
 
         <div className="rounded-xl border border-slate-800 bg-[#102338] p-4">
           <div className="text-xs text-slate-400">Estimated Arrival Window</div>
-          <div className="mt-1 text-sm font-semibold text-white">
-            {formatIstTime(assessment.earliestPlausibleArrivalUtc)}
-          </div>
-          <div className="text-xs text-slate-300">
-            to {formatIstTime(assessment.latestPlausibleArrivalUtc)}
-          </div>
+          {assessment.earliestPlausibleArrivalUtc && assessment.latestPlausibleArrivalUtc ? (
+            <>
+              <div className="mt-1 text-sm font-semibold text-white">
+                {formatIstTime(assessment.earliestPlausibleArrivalUtc)}
+              </div>
+              <div className="text-xs text-slate-300">
+                to {formatIstTime(assessment.latestPlausibleArrivalUtc)}
+              </div>
+            </>
+          ) : (
+            <div className="mt-1 text-sm font-semibold text-slate-300">Unavailable</div>
+          )}
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-[#102338] p-4">
           <div className="text-xs text-slate-400">Heuristic Risk Index</div>
           <div className="mt-1 text-2xl font-bold text-white">
-            {assessment.heuristicRiskIndex} / 100
+            {assessment.heuristicRiskIndex !== null
+              ? `${assessment.heuristicRiskIndex} / 100`
+              : "Unavailable"}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
             Heuristic index (not a probability)

@@ -46,6 +46,11 @@ Conservative Buffer  = Effective Onward Departure - Latest Plausible Arrival - R
             a free open public REST API. FogGuard uses explicit <code>DEMO</code> synthetic
             scenarios and passenger <code>MANUAL</code> entry, never scraping protected portals.
           </li>
+          <li>
+            <strong>Multilingual Scope:</strong> English is complete. Hindi (हिन्दी) and Telugu
+            (తెలుగు) currently translate primary navigation and core risk/buffer labels; detailed
+            dynamic risk explanations remain in English.
+          </li>
         </ul>
       </section>
     </main>

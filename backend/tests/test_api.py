@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
+SESSION_HDR = {"X-Session-Token": "test-session-token-123456"}
 
 
 def test_health_endpoint():
@@ -29,8 +30,11 @@ def test_stations_and_demo_scenarios_list():
 
 def test_demo_scenario_start_advance_and_monitoring_flow():
     # Start Scenario B (Tight connection)
-    start_resp = client.post("/api/v1/demo/scenarios/scenario-b-tight/start")
-    assert start_resp.status_code == 201 or start_resp.status_code == 200
+    start_resp = client.post(
+        "/api/v1/demo/scenarios/scenario-b-tight/start",
+        headers=SESSION_HDR,
+    )
+    assert start_resp.status_code in (200, 201)
     data = start_resp.json()
     journey_id = data["journey"]["journeyId"]
     assert data["assessment"]["riskLevel"] in ("MODERATE", "HIGH")
@@ -38,6 +42,7 @@ def test_demo_scenario_start_advance_and_monitoring_flow():
     # Enable monitoring
     mon_resp = client.post(
         f"/api/v1/journeys/{journey_id}/monitoring",
+        headers=SESSION_HDR,
         json={"enabled": True, "emailEnabled": False, "cooldownMinutes": 30},
     )
     assert mon_resp.status_code == 200
@@ -46,7 +51,8 @@ def test_demo_scenario_start_advance_and_monitoring_flow():
 
     # Advance scenario to worsen delay -> should escalate risk and record alert
     adv_resp = client.post(
-        f"/api/v1/demo/scenarios/scenario-b-tight/advance?journeyId={journey_id}"
+        f"/api/v1/demo/scenarios/scenario-b-tight/advance?journeyId={journey_id}",
+        headers=SESSION_HDR,
     )
     assert adv_resp.status_code == 200
     adv_data = adv_resp.json()
@@ -57,6 +63,7 @@ def test_demo_scenario_start_advance_and_monitoring_flow():
 def test_manual_journey_creation_and_invalid_input_rejected():
     bad = client.post(
         "/api/v1/journeys",
+        headers=SESSION_HDR,
         json={
             "origin": "NDLS",
             "destination": "BSB",
@@ -78,6 +85,7 @@ def test_manual_journey_creation_and_invalid_input_rejected():
 
     good = client.post(
         "/api/v1/journeys",
+        headers=SESSION_HDR,
         json={
             "origin": "NDLS",
             "destination": "BSB",
@@ -103,3 +111,4 @@ def test_manual_journey_creation_and_invalid_input_rejected():
     )
     assert good.status_code == 201
     assert good.json()["journey"]["sourceMode"] == "MANUAL"
+    assert good.json()["alternatives"] == []

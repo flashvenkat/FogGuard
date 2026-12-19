@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import json
 import os
+import time
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -15,13 +15,21 @@ from app.models.schemas import (
 
 class StorageRepository(ABC):
     @abstractmethod
-    def save_journey(self, journey: JourneyRecord) -> None: ...
+    def save_journey(self, journey: JourneyRecord, owner_hash: str | None = None) -> None: ...
 
     @abstractmethod
     def get_journey(self, journey_id: str) -> JourneyRecord | None: ...
 
     @abstractmethod
-    def list_monitored_journeys(self) -> list[JourneyRecord]: ...
+    def get_owner_hash(self, journey_id: str) -> str | None: ...
+
+    @abstractmethod
+    def list_monitored_journeys(
+        self,
+        owner_hash: str | None = None,
+        limit: int = 25,
+        now_epoch: int | None = None,
+    ) -> list[JourneyRecord]: ...
 
     @abstractmethod
     def save_assessment(self, assessment: RiskAssessment) -> None: ...
@@ -47,18 +55,39 @@ class MemoryRepository(StorageRepository):
 
     def __init__(self) -> None:
         self.journeys: dict[str, JourneyRecord] = {}
+        self.owners: dict[str, str] = {}
         self.assessments: dict[str, list[RiskAssessment]] = {}
         self.alerts: dict[str, list[AlertRecord]] = {}
         self.preferences: dict[str, NotificationPreferences] = {}
 
-    def save_journey(self, journey: JourneyRecord) -> None:
+    def save_journey(self, journey: JourneyRecord, owner_hash: str | None = None) -> None:
         self.journeys[journey.journeyId] = journey
+        if owner_hash is not None:
+            self.owners[journey.journeyId] = owner_hash
 
     def get_journey(self, journey_id: str) -> JourneyRecord | None:
         return self.journeys.get(journey_id)
 
-    def list_monitored_journeys(self) -> list[JourneyRecord]:
-        return [j for j in self.journeys.values() if j.monitoringEnabled]
+    def get_owner_hash(self, journey_id: str) -> str | None:
+        return self.owners.get(journey_id)
+
+    def list_monitored_journeys(
+        self,
+        owner_hash: str | None = None,
+        limit: int = 25,
+        now_epoch: int | None = None,
+    ) -> list[JourneyRecord]:
+        now_ts = now_epoch if now_epoch is not None else int(time.time())
+        results: list[JourneyRecord] = []
+        for j in self.journeys.values():
+            if not j.monitoringEnabled or j.expiresAtEpoch <= now_ts:
+                continue
+            if owner_hash is not None and self.owners.get(j.journeyId) != owner_hash:
+                continue
+            results.append(j)
+            if len(results) >= limit:
+                break
+        return results
 
     def save_assessment(self, assessment: RiskAssessment) -> None:
         self.assessments.setdefault(assessment.journeyId, []).append(assessment)
@@ -99,14 +128,19 @@ class DynamoDBRepository(StorageRepository):
         )
         self.alerts_tbl = ddb.Table(os.getenv("DYNAMODB_TABLE_ALERTS", "FogGuard-Alerts"))
 
-    def save_journey(self, journey: JourneyRecord) -> None:
+    def save_journey(self, journey: JourneyRecord, owner_hash: str | None = None) -> None:
         item: dict[str, Any] = {
             "journeyId": journey.journeyId,
-            "ownerId": journey.ownerId,
             "monitoringEnabled": "true" if journey.monitoringEnabled else "false",
             "expiresAt": journey.expiresAtEpoch,
             "payload": journey.model_dump_json(),
         }
+        if owner_hash is not None:
+            item["ownerHash"] = owner_hash
+        else:
+            existing_owner = self.get_owner_hash(journey.journeyId)
+            if existing_owner:
+                item["ownerHash"] = existing_owner
         self.journeys_tbl.put_item(Item=item)
 
     def get_journey(self, journey_id: str) -> JourneyRecord | None:
@@ -116,17 +150,47 @@ class DynamoDBRepository(StorageRepository):
             return None
         return JourneyRecord.model_validate_json(item["payload"])
 
-    def list_monitored_journeys(self) -> list[JourneyRecord]:
-        from boto3.dynamodb.conditions import Key
-
-        resp = self.journeys_tbl.query(
-            IndexName="monitoring-index",
-            KeyConditionExpression=Key("monitoringEnabled").eq("true"),
+    def get_owner_hash(self, journey_id: str) -> str | None:
+        resp = self.journeys_tbl.get_item(
+            Key={"journeyId": journey_id},
+            ProjectionExpression="ownerHash",
         )
-        return [
-            JourneyRecord.model_validate_json(it["payload"])
-            for it in resp.get("Items", [])
-        ]
+        item = resp.get("Item")
+        return item.get("ownerHash") if item else None
+
+    def list_monitored_journeys(
+        self,
+        owner_hash: str | None = None,
+        limit: int = 25,
+        now_epoch: int | None = None,
+    ) -> list[JourneyRecord]:
+        from boto3.dynamodb.conditions import Attr, Key
+
+        now_ts = now_epoch if now_epoch is not None else int(time.time())
+        filter_expr = Attr("expiresAt").gt(now_ts)
+        if owner_hash is not None:
+            filter_expr = filter_expr & Attr("ownerHash").eq(owner_hash)
+
+        results: list[JourneyRecord] = []
+        last_key = None
+        while len(results) < limit:
+            kwargs: dict[str, Any] = {
+                "IndexName": "monitoring-index",
+                "KeyConditionExpression": Key("monitoringEnabled").eq("true"),
+                "FilterExpression": filter_expr,
+                "Limit": limit,
+            }
+            if last_key:
+                kwargs["ExclusiveStartKey"] = last_key
+            resp = self.journeys_tbl.query(**kwargs)
+            for it in resp.get("Items", []):
+                results.append(JourneyRecord.model_validate_json(it["payload"]))
+                if len(results) >= limit:
+                    break
+            last_key = resp.get("LastEvaluatedKey")
+            if not last_key:
+                break
+        return results
 
     def save_assessment(self, assessment: RiskAssessment) -> None:
         self.assessments_tbl.put_item(
@@ -134,6 +198,7 @@ class DynamoDBRepository(StorageRepository):
                 "journeyId": assessment.journeyId,
                 "createdAt": assessment.calculatedAtUtc.isoformat(),
                 "assessmentId": assessment.assessmentId,
+                "expiresAt": int(time.time()) + 7 * 86400,
                 "payload": assessment.model_dump_json(),
             }
         )
@@ -158,6 +223,7 @@ class DynamoDBRepository(StorageRepository):
                 "createdAt": alert.createdAtUtc.isoformat(),
                 "alertId": alert.alertId,
                 "deduplicationKey": alert.deduplicationKey,
+                "expiresAt": int(time.time()) + 7 * 86400,
                 "payload": alert.model_dump_json(),
             }
         )
@@ -176,8 +242,6 @@ class DynamoDBRepository(StorageRepository):
         ]
 
     def save_preferences(self, prefs: NotificationPreferences) -> None:
-        import time
-
         self.journeys_tbl.put_item(
             Item={
                 "journeyId": f"PREFS#{prefs.journeyId}",

@@ -41,10 +41,32 @@ export function AlternativesPage({
       </div>
 
       {alternatives.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-[#102338] p-6 text-sm text-slate-300">
-          No feasible alternative train was found in the available dataset for{" "}
-          {journey.connectingStation} → {journey.destination}. Check official NTES or IRCTC for
-          additional trains.
+        <div className="rounded-xl border border-slate-800 bg-[#102338] p-6 text-sm text-slate-300 space-y-3">
+          <p>
+            {journey.sourceMode === "MANUAL"
+              ? `Verified alternative train schedules are not available for manual journeys (${journey.connectingStation} → ${journey.destination}). FogGuard never injects fictional trains into manual trips.`
+              : `No feasible alternative train was found in the synthetic demo catalog for ${journey.connectingStation} → ${journey.destination} under the conservative arrival window.`}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="https://www.irctc.co.in/nget/train-search"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-950/60 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-900"
+            >
+              <span>Search on IRCTC</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href="https://enquiry.indianrail.gov.in/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-[#081421] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-sky-400"
+            >
+              <span>Check Official NTES</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">

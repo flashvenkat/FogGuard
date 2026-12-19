@@ -28,8 +28,8 @@ Globals:
         DYNAMODB_TABLE_JOURNEYS: !Ref JourneysTable
         DYNAMODB_TABLE_ASSESSMENTS: !Ref AssessmentsTable
         DYNAMODB_TABLE_ALERTS: !Ref AlertsTable
-        DYNAMODB_TABLE_WEATHER_CACHE: !Ref WeatherCacheTable
         SNS_ALERT_TOPIC_ARN: !Ref AlertsTopic
+        ALLOW_ADMIN_TEST_SNS: "false"
         ALERT_COOLDOWN_MINUTES: !Ref AlertCooldownMinutes
         FOGGUARD_CORS_ORIGINS: !Ref CorsAllowedOrigin
 
@@ -38,6 +38,9 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: $default
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
       CorsConfiguration:
         AllowOrigins:
           - !Ref CorsAllowedOrigin
@@ -72,10 +75,11 @@ Resources:
             TableName: !Ref AssessmentsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref AlertsTable
-        - DynamoDBCrudPolicy:
-            TableName: !Ref WeatherCacheTable
-        - SNSPublishMessagePolicy:
-            TopicName: !GetAtt AlertsTopic.TopicName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !Sub ${JourneysTable.Arn}/index/monitoring-index
 
   FogGuardMonitoringFunction:
     Type: AWS::Serverless::Function
@@ -83,7 +87,7 @@ Resources:
       FunctionName: !Sub fogguard-monitoring-${EnvironmentName}
       CodeUri: ../backend/
       Handler: app.lambda_handler.monitoring_handler
-      Description: Scheduled EventBridge handler to reassess active journeys and publish alerts
+      Description: Scheduled EventBridge handler to reassess active non-expired journeys in bounded batches
       Timeout: 30
       Events:
         ScheduledSweep:
@@ -100,6 +104,11 @@ Resources:
             TableName: !Ref AssessmentsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref AlertsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !Sub ${JourneysTable.Arn}/index/monitoring-index
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AlertsTopic.TopicName
 
@@ -154,6 +163,9 @@ Resources:
           KeyType: HASH
         - AttributeName: createdAt
           KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
 
   AlertsTable:
     Type: AWS::DynamoDB::Table
@@ -170,18 +182,6 @@ Resources:
           KeyType: HASH
         - AttributeName: createdAt
           KeyType: RANGE
-
-  WeatherCacheTable:
-    Type: AWS::DynamoDB::Table
-    Properties:
-      TableName: !Sub FogGuard-WeatherCache-${EnvironmentName}
-      BillingMode: PAY_PER_REQUEST
-      AttributeDefinitions:
-        - AttributeName: cacheKey
-          AttributeType: S
-      KeySchema:
-        - AttributeName: cacheKey
-          KeyType: HASH
       TimeToLiveSpecification:
         AttributeName: expiresAt
         Enabled: true
@@ -190,12 +190,12 @@ Resources:
     Type: AWS::SNS::Topic
     Properties:
       TopicName: !Sub fogguard-alerts-${EnvironmentName}
-      DisplayName: FogGuard Connection Alerts
+      DisplayName: FogGuard Admin-Controlled Alerts
 
 Outputs:
   ApiEndpoint:
     Description: HTTP API endpoint URL
     Value: !Sub https://${FogGuardHttpApi}.execute-api.${AWS::Region}.amazonaws.com
   AlertsTopicArn:
-    Description: SNS Topic ARN for confirmed email alerts
+    Description: SNS Topic ARN (restricted to admin-controlled test subscription)
     Value: !Ref AlertsTopic

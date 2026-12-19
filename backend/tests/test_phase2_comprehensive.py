@@ -166,7 +166,7 @@ def test_weather_provider_timeout_and_unknown_station(monkeypatch):
 def test_unauthorized_journey_access_returns_403():
     create_resp = client.post(
         "/api/v1/journeys",
-        headers={"X-Session-Token": "user-alpha-123"},
+        headers={"X-Session-Token": "user-alpha-1234567890"},
         json={
             "origin": "NDLS",
             "destination": "BSB",
@@ -190,21 +190,22 @@ def test_unauthorized_journey_access_returns_403():
     jid = create_resp.json()["journey"]["journeyId"]
 
     # Same session -> 200
-    ok_resp = client.get(f"/api/v1/journeys/{jid}", headers={"X-Session-Token": "user-alpha-123"})
+    ok_resp = client.get(f"/api/v1/journeys/{jid}", headers={"X-Session-Token": "user-alpha-1234567890"})
     assert ok_resp.status_code == 200
 
     # Different session -> 403 Forbidden
-    forbidden = client.get(f"/api/v1/journeys/{jid}", headers={"X-Session-Token": "attacker-999"})
+    forbidden = client.get(f"/api/v1/journeys/{jid}", headers={"X-Session-Token": "attacker-999-long-token"})
     assert forbidden.status_code == 403
 
-    # Missing session -> 403 Forbidden
+    # Missing session -> 401 Unauthorized
     anon = client.get(f"/api/v1/journeys/{jid}")
-    assert anon.status_code == 403
+    assert anon.status_code == 401
 
 
 def test_missing_onward_departure_or_invalid_timestamp_rejected():
     resp = client.post(
         "/api/v1/journeys",
+        headers={"X-Session-Token": "user-alpha-1234567890"},
         json={
             "origin": "NDLS",
             "destination": "BSB",

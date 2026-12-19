@@ -43,7 +43,6 @@ def _make_journey(
     )
     return JourneyRecord(
         journeyId="jrn-test-001",
-        ownerId="tester",
         origin="NDLS",
         destination="BSB",
         connectingStation="CNB",
@@ -65,7 +64,7 @@ def _make_journey(
         requiredTransferMinutes=transfer_min,
         mobilityExtraMinutes=mobility_min,
         platformUncertaintyMinutes=0,
-        sourceMode="MANUAL",
+        sourceMode="DEMO",
         createdAtUtc=now,
         updatedAtUtc=now,
         expiresAtEpoch=int((now + timedelta(days=1)).timestamp()),

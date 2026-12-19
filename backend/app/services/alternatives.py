@@ -20,7 +20,10 @@ def find_alternative_journeys(
     railway_provider: RailwayProvider,
     now_utc: datetime | None = None,
 ) -> list[AlternativeJourney]:
-    """Find and deterministically rank schedule-based alternative trains from connectingStation -> destination."""
+    """Find and deterministically rank schedule-based alternative trains (DEMO mode only)."""
+    if journey.sourceMode != "DEMO" or assessment.latestPlausibleArrivalUtc is None:
+        return []
+
     now = now_utc or datetime.now(timezone.utc)
     sched_arr_utc = ensure_utc(journey.incomingTrain.scheduledTime)
     catalog = railway_provider.get_alternative_catalog()
@@ -37,8 +40,9 @@ def find_alternative_journeys(
         )
         arr_utc = dep_utc + timedelta(minutes=item["durationMinutes"])
 
+        # Assess feasibility using conservative arrival range (latestPlausibleArrivalUtc)
         buffer_min = int(
-            round((dep_utc - assessment.effectiveArrivalUtc).total_seconds() / 60.0)
+            round((dep_utc - assessment.latestPlausibleArrivalUtc).total_seconds() / 60.0)
             - assessment.requiredTransferMinutes
         )
         if buffer_min < 10:

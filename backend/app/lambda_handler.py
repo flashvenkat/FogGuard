@@ -12,8 +12,8 @@ api_handler = Mangum(app, lifespan="off")
 
 
 def monitoring_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    """AWS EventBridge scheduled Lambda handler for refreshing monitored journeys."""
-    alerts = asyncio.run(_journey_service.refresh_all_monitored())
+    """AWS EventBridge scheduled Lambda handler for bounded reassessment of active monitored journeys."""
+    alerts = asyncio.run(_journey_service.refresh_monitored_journeys(owner_hash=None, limit=25))
     return {
         "statusCode": 200,
         "monitoredAlertsGenerated": len(alerts),

@@ -13,7 +13,7 @@ from app.models.schemas import (
     TrainLegInput,
 )
 
-DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 STATIONS_PATH = DATA_DIR / "stations" / "stations.json"
 SCENARIOS_PATH = DATA_DIR / "demo" / "scenarios.json"
 
@@ -122,10 +122,10 @@ class DemoRailwayProvider(RailwayProvider):
 
 
 class ManualRailwayProvider(RailwayProvider):
-    """Passenger-entered railway schedule and delay provider."""
+    """Passenger-entered railway schedule and delay provider. Never returns synthetic demo trains."""
 
     def get_station_details(self, station_code: str) -> StationInfo | None:
         return get_station_by_code(station_code)
 
     def get_alternative_catalog(self) -> list[dict[str, Any]]:
-        return load_demo_payload().get("alternativeCatalog", [])
+        return []

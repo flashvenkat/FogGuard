@@ -56,9 +56,8 @@ def compute_arrival_uncertainty(
     freshness: FreshnessLevel,
     age_minutes: float | None,
     fog_assessment: FogAssessment,
-    platform_uncertainty_minutes: int,
 ) -> tuple[int, int]:
-    """Return (early_margin_minutes, late_margin_minutes) around effective arrival."""
+    """Return heuristic (early_margin_minutes, late_margin_minutes) around effective arrival."""
     if freshness == FreshnessLevel.RECENT:
         late_margin = 10
         early_margin = 5
@@ -80,7 +79,6 @@ def compute_arrival_uncertainty(
     elif fog_assessment.visibilityCategory == VisibilityCategory.REDUCED:
         late_margin += 5
 
-    late_margin += max(0, platform_uncertainty_minutes)
     return early_margin, late_margin
 
 
@@ -96,7 +94,23 @@ def assess_connection_risk(
 
     sched_arr_utc = ensure_utc(journey.incomingTrain.scheduledTime)
     onward_dep_utc = ensure_utc(journey.onwardTrain.scheduledTime)
-    onward_delay = journey.onwardTrain.reportedDelayMinutes or 0
+
+    # Only credit onward delay as extra connection time if onward status is recent (<= 30m) and not future-dated
+    raw_onward_delay = journey.onwardTrain.reportedDelayMinutes or 0
+    onward_freshness, _ = classify_railway_freshness(
+        journey.onwardTrain.delayUpdatedAt, now
+    )
+    onward_future = (
+        journey.onwardTrain.delayUpdatedAt is not None
+        and ensure_utc(journey.onwardTrain.delayUpdatedAt) > now + timedelta(minutes=2)
+    )
+    onward_delay = (
+        raw_onward_delay
+        if raw_onward_delay > 0
+        and onward_freshness in (FreshnessLevel.RECENT, FreshnessLevel.AGING)
+        and not onward_future
+        else 0
+    )
     effective_onward_dep_utc = onward_dep_utc + timedelta(minutes=onward_delay)
 
     total_required_transfer = (
@@ -119,10 +133,20 @@ def assess_connection_risk(
     quality_notes: list[str] = []
     if journey.sourceMode == "DEMO":
         quality_notes.append("Synthetic demonstration data — not live Indian Railways telemetry.")
-    if freshness == FreshnessLevel.STALE:
+    if (
+        journey.incomingTrain.delayUpdatedAt is not None
+        and ensure_utc(journey.incomingTrain.delayUpdatedAt) > now + timedelta(minutes=2)
+    ):
+        quality_notes.append("Incoming railway update timestamp is in the future; treat status with caution.")
+        freshness = FreshnessLevel.UNKNOWN
+    elif freshness == FreshnessLevel.STALE:
         quality_notes.append(f"Railway update is {age_minutes:.0f} minutes old (stale).")
     elif freshness == FreshnessLevel.UNKNOWN:
         quality_notes.append("Railway update timestamp is unavailable.")
+    if raw_onward_delay > 0 and onward_delay == 0:
+        quality_notes.append("Onward train delay update is stale or missing timestamp; not credited as extra buffer.")
+    if onward_dep_utc < now - timedelta(hours=2):
+        quality_notes.append("Journey departure time is in the past; historical/expired travel window.")
     if fog_assessment.visibilityCategory == VisibilityCategory.UNAVAILABLE:
         quality_notes.append("Weather visibility unavailable; fog impact not included.")
 
@@ -137,26 +161,26 @@ def assess_connection_risk(
         qualityNotes=quality_notes,
     )
 
-    # Handle missing incoming delay -> UNKNOWN risk & INSUFFICIENT_DATA confidence
+    # Handle missing incoming delay -> UNKNOWN risk & INSUFFICIENT_DATA confidence (no invented buffers)
     if journey.incomingTrain.reportedDelayMinutes is None:
         return RiskAssessment(
             assessmentId=f"asmt-{uuid.uuid4().hex[:12]}",
             journeyId=journey.journeyId,
             riskLevel=RiskLevel.UNKNOWN,
             confidenceLevel=ConfidenceLevel.INSUFFICIENT_DATA,
-            heuristicRiskIndex=50,
+            heuristicRiskIndex=None,
             scheduledArrivalUtc=sched_arr_utc,
-            effectiveArrivalUtc=sched_arr_utc,
-            earliestPlausibleArrivalUtc=sched_arr_utc,
-            latestPlausibleArrivalUtc=sched_arr_utc + timedelta(minutes=45),
+            effectiveArrivalUtc=None,
+            earliestPlausibleArrivalUtc=None,
+            latestPlausibleArrivalUtc=None,
             onwardDepartureUtc=onward_dep_utc,
             effectiveOnwardDepartureUtc=effective_onward_dep_utc,
             requiredTransferMinutes=total_required_transfer,
-            nominalBufferMinutes=0,
-            conservativeBufferMinutes=-45,
+            nominalBufferMinutes=None,
+            conservativeBufferMinutes=None,
             explanation=(
-                "Incoming train delay information is missing, so connection risk cannot be reliably "
-                "classified. Check official NTES or RailOne status before relying on this connection."
+                "Incoming train delay information is missing, so connection risk and transfer buffers "
+                "cannot be reliably calculated. Check official NTES or RailOne status."
             ),
             topFactors=[
                 RiskFactor(
@@ -166,7 +190,7 @@ def assess_connection_risk(
                     detail="No reported delay was provided for the incoming train.",
                 )
             ],
-            dataQualityWarnings=["Incoming train delay is missing; risk is UNKNOWN."],
+            dataQualityWarnings=["Incoming train delay is missing; risk is UNKNOWN."] + quality_notes,
             recommendedActions=[
                 "Check live train running status on official NTES (enquiry.indianrail.gov.in).",
                 "Enter the latest reported delay manually to compute your transfer buffer.",
@@ -182,7 +206,7 @@ def assess_connection_risk(
     effective_arr_utc = sched_arr_utc + timedelta(minutes=incoming_delay)
 
     early_margin, late_margin = compute_arrival_uncertainty(
-        freshness, age_minutes, fog_assessment, journey.platformUncertaintyMinutes
+        freshness, age_minutes, fog_assessment
     )
     earliest_arr_utc = max(sched_arr_utc, effective_arr_utc - timedelta(minutes=early_margin))
     latest_arr_utc = effective_arr_utc + timedelta(minutes=late_margin)

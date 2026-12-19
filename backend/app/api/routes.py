@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Header, HTTPException, Query
@@ -11,7 +12,6 @@ from app.models.schemas import (
     HealthResponse,
     JourneyCreateRequest,
     JourneyDetailResponse,
-    JourneyRecord,
     JourneyUpdateRequest,
     MonitoringToggleRequest,
     StationInfo,
@@ -31,18 +31,21 @@ _notification_engine = NotificationEngine(_repo)
 _journey_service = JourneyService(_repo, _weather_provider, _notification_engine)
 _demo_provider = DemoRailwayProvider()
 
-# Track advance step index per scenario/journey for deterministic demo progression
-_scenario_step_cursor: dict[str, int] = {}
+
+def _require_owner_hash(x_session_token: str | None) -> str:
+    cleaned = (x_session_token or "").strip()
+    if len(cleaned) < 16 or len(cleaned) > 128:
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized: valid X-Session-Token header (16-128 chars) is required",
+        )
+    digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()[:24]
+    return f"sess_{digest}"
 
 
-def _resolve_owner(session_token: str | None) -> str:
-    cleaned = (session_token or "").strip()
-    return cleaned[:64] if cleaned else "anonymous-session"
-
-
-def _authorize_journey(journey: JourneyRecord, session_token: str | None) -> None:
-    caller = _resolve_owner(session_token)
-    if journey.ownerId != "anonymous-session" and journey.ownerId != caller:
+def _authorize_journey(journey_id: str, owner_hash: str) -> None:
+    stored_owner = _repo.get_owner_hash(journey_id)
+    if not stored_owner or stored_owner != owner_hash:
         raise HTTPException(
             status_code=403,
             detail="Forbidden: journey belongs to a different session",
@@ -83,20 +86,20 @@ async def start_demo_scenario(
     scenario_id: str,
     x_session_token: str | None = Header(default=None),
 ) -> JourneyDetailResponse:
+    owner_hash = _require_owner_hash(x_session_token)
     req = _demo_provider.build_journey_request_from_scenario(scenario_id)
     if not req:
         raise HTTPException(status_code=404, detail=f"Unknown scenario '{scenario_id}'")
-    req.ownerId = _resolve_owner(x_session_token)
-    _scenario_step_cursor[scenario_id] = 0
-    return await _journey_service.create_journey(req)
+    return await _journey_service.create_journey(req, owner_hash=owner_hash)
 
 
 @router.post("/demo/scenarios/{scenario_id}/advance", response_model=JourneyDetailResponse, tags=["Demo"])
 async def advance_demo_scenario(
     scenario_id: str,
-    journeyId: str | None = Query(default=None),
+    journeyId: str = Query(..., min_length=4),
     x_session_token: str | None = Header(default=None),
 ) -> JourneyDetailResponse:
+    owner_hash = _require_owner_hash(x_session_token)
     raw = _demo_provider.get_scenario_raw(scenario_id)
     if not raw:
         raise HTTPException(status_code=404, detail=f"Unknown scenario '{scenario_id}'")
@@ -104,34 +107,32 @@ async def advance_demo_scenario(
     if not steps:
         raise HTTPException(status_code=400, detail="Scenario has no advance steps configured")
 
-    cursor = _scenario_step_cursor.get(scenario_id, 0)
-    step = steps[cursor % len(steps)]
-    _scenario_step_cursor[scenario_id] = cursor + 1
+    existing = _repo.get_journey(journeyId)
+    if not existing:
+        raise HTTPException(status_code=404, detail=f"Journey '{journeyId}' not found")
+    _authorize_journey(journeyId, owner_hash)
+
+    if existing.sourceMode != "DEMO" or existing.scenarioId != scenario_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Scenario mismatch: target journey does not belong to this demo scenario",
+        )
+
+    step = steps[existing.demoStepIndex % len(steps)]
+    existing.demoStepIndex += 1
+    _repo.save_journey(existing)
 
     now = datetime.now(timezone.utc)
     updated_at = now - timedelta(minutes=step.get("delayUpdatedMinutesAgo", 2))
-
-    if journeyId:
-        existing = _repo.get_journey(journeyId)
-        if not existing:
-            raise HTTPException(status_code=404, detail=f"Journey '{journeyId}' not found")
-        _authorize_journey(existing, x_session_token)
-        res = await _journey_service.update_journey(
-            journeyId,
-            JourneyUpdateRequest(
-                incomingDelayMinutes=step["reportedDelayMinutes"],
-                incomingDelayUpdatedAt=updated_at,
-            ),
-        )
-        assert res is not None
-        return res
-
-    req = _demo_provider.build_journey_request_from_scenario(scenario_id, now_utc=now)
-    assert req is not None
-    req.ownerId = _resolve_owner(x_session_token)
-    req.incomingTrain.reportedDelayMinutes = step["reportedDelayMinutes"]
-    req.incomingTrain.delayUpdatedAt = updated_at
-    return await _journey_service.create_journey(req)
+    res = await _journey_service.update_journey(
+        journeyId,
+        JourneyUpdateRequest(
+            incomingDelayMinutes=step["reportedDelayMinutes"],
+            incomingDelayUpdatedAt=updated_at,
+        ),
+    )
+    assert res is not None
+    return res
 
 
 @router.post("/journeys", response_model=JourneyDetailResponse, status_code=201, tags=["Journeys"])
@@ -139,9 +140,8 @@ async def create_journey(
     req: JourneyCreateRequest,
     x_session_token: str | None = Header(default=None),
 ) -> JourneyDetailResponse:
-    if x_session_token:
-        req.ownerId = _resolve_owner(x_session_token)
-    return await _journey_service.create_journey(req)
+    owner_hash = _require_owner_hash(x_session_token)
+    return await _journey_service.create_journey(req, owner_hash=owner_hash)
 
 
 @router.get("/journeys/{journey_id}", response_model=JourneyDetailResponse, tags=["Journeys"])
@@ -149,10 +149,11 @@ async def get_journey(
     journey_id: str,
     x_session_token: str | None = Header(default=None),
 ) -> JourneyDetailResponse:
+    owner_hash = _require_owner_hash(x_session_token)
     journey = _repo.get_journey(journey_id)
     if not journey:
         raise HTTPException(status_code=404, detail=f"Journey '{journey_id}' not found")
-    _authorize_journey(journey, x_session_token)
+    _authorize_journey(journey_id, owner_hash)
     return await _journey_service.assess_and_assemble(journey)
 
 
@@ -162,10 +163,11 @@ async def update_journey(
     patch: JourneyUpdateRequest,
     x_session_token: str | None = Header(default=None),
 ) -> JourneyDetailResponse:
+    owner_hash = _require_owner_hash(x_session_token)
     journey = _repo.get_journey(journey_id)
     if not journey:
         raise HTTPException(status_code=404, detail=f"Journey '{journey_id}' not found")
-    _authorize_journey(journey, x_session_token)
+    _authorize_journey(journey_id, owner_hash)
     res = await _journey_service.update_journey(journey_id, patch)
     assert res is not None
     return res
@@ -176,10 +178,11 @@ async def reassess_journey(
     journey_id: str,
     x_session_token: str | None = Header(default=None),
 ) -> JourneyDetailResponse:
+    owner_hash = _require_owner_hash(x_session_token)
     journey = _repo.get_journey(journey_id)
     if not journey:
         raise HTTPException(status_code=404, detail=f"Journey '{journey_id}' not found")
-    _authorize_journey(journey, x_session_token)
+    _authorize_journey(journey_id, owner_hash)
     return await _journey_service.assess_and_assemble(journey)
 
 
@@ -188,10 +191,11 @@ async def get_journey_alternatives(
     journey_id: str,
     x_session_token: str | None = Header(default=None),
 ) -> list[AlternativeJourney]:
+    owner_hash = _require_owner_hash(x_session_token)
     journey = _repo.get_journey(journey_id)
     if not journey:
         raise HTTPException(status_code=404, detail=f"Journey '{journey_id}' not found")
-    _authorize_journey(journey, x_session_token)
+    _authorize_journey(journey_id, owner_hash)
     detail = await _journey_service.assess_and_assemble(journey)
     return detail.alternatives
 
@@ -202,10 +206,11 @@ async def toggle_monitoring(
     req: MonitoringToggleRequest,
     x_session_token: str | None = Header(default=None),
 ) -> JourneyDetailResponse:
+    owner_hash = _require_owner_hash(x_session_token)
     journey = _repo.get_journey(journey_id)
     if not journey:
         raise HTTPException(status_code=404, detail=f"Journey '{journey_id}' not found")
-    _authorize_journey(journey, x_session_token)
+    _authorize_journey(journey_id, owner_hash)
     res = await _journey_service.toggle_monitoring(journey_id, req)
     assert res is not None
     return res
@@ -216,10 +221,11 @@ async def get_journey_alerts(
     journey_id: str,
     x_session_token: str | None = Header(default=None),
 ) -> list[AlertRecord]:
+    owner_hash = _require_owner_hash(x_session_token)
     journey = _repo.get_journey(journey_id)
     if not journey:
         raise HTTPException(status_code=404, detail=f"Journey '{journey_id}' not found")
-    _authorize_journey(journey, x_session_token)
+    _authorize_journey(journey_id, owner_hash)
     return _repo.list_alerts(journey_id)
 
 
@@ -227,11 +233,6 @@ async def get_journey_alerts(
 async def trigger_monitoring_run(
     x_session_token: str | None = Header(default=None),
 ) -> list[AlertRecord]:
-    """Manual trigger simulating the scheduled EventBridge monitoring sweep, scoped to caller session."""
-    caller = _resolve_owner(x_session_token)
-    all_alerts = await _journey_service.refresh_all_monitored()
-    return [
-        a
-        for a in all_alerts
-        if (j := _repo.get_journey(a.journeyId)) is not None and j.ownerId == caller
-    ]
+    """Session-scoped manual monitoring sweep (processes ONLY caller's non-expired journeys)."""
+    owner_hash = _require_owner_hash(x_session_token)
+    return await _journey_service.refresh_monitored_journeys(owner_hash=owner_hash, limit=25)
