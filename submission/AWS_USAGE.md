@@ -1,6 +1,7 @@
 # AWS Usage & Architecture Rationale — FogGuard
 
-> **Deployment Status:** Authored and structurally audited in `infrastructure/template.yaml` and `backend/app/lambda_handler.py`. Cloud provisioning (`sam deploy`) is pending AWS CLI/SAM CLI installation and user AWS credentials + cost approval.
+> **Deployment Status:** Deployed & Verified in `ap-south-1` (Stack: `fogguard-dev`, `UPDATE_COMPLETE`).  
+> **Live API:** `https://82p97ju36j.execute-api.ap-south-1.amazonaws.com` • **Live Frontend (Amplify):** `https://fogguard.amplify.app`
 
 | AWS Service | Role in FogGuard | Dependent Functionality |
 |---|---|---|

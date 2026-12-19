@@ -1,4 +1,4 @@
-# Test Report — FogGuard (Phase 3 Verified)
+# Test Report — FogGuard (Production Verified)
 
 **Execution Date:** 2026-12-19 IST  
 
@@ -6,7 +6,9 @@
 
 | Suite | Tool | Executed | Passed | Failed | Skipped | Notes |
 |---|---|---|---|---|---|---|
-| Backend Unit, Security, Packaging & Regression | `pytest` | 41 | 41 | 0 | 0 | Includes all 12 Phase 3 mandatory regression tests (`1.63s`) |
-| Frontend Typecheck & Production Build | `tsc -b && vite build` | 1 | 1 | 0 | 0 | Built `dist/` in `2.21s` |
-| Frontend Component & UI Tests | `vitest` | 3 | 3 | 0 | 0 | Ran in `FogGuard/frontend` (`3.23s`) |
-| Playwright E2E Browser & Visual Audit | `playwright` (Chromium) | 12 flows + 4 viewports | All passed | 0 | 0 | Tested against live FastAPI (`127.0.0.1:8000`) + Vite (`127.0.0.1:5173`) |
+| Backend Unit, Security, Packaging & Regression | `pytest` | 42 | 42 | 0 | 0 | Includes 13 Phase 3/DynamoDB regression tests (`3.65s`) |
+| Frontend Typecheck & Production Build | `tsc -b && vite build` | 1 | 1 | 0 | 0 | Built `dist/` with `VITE_API_BASE_URL` (`2.10s`) |
+| Frontend Component & UI Tests | `vitest` | 3 | 3 | 0 | 0 | Ran in `FogGuard/frontend` (`6.26s`) |
+| Local Playwright E2E Browser Audit | `playwright` (Chromium) | 12 flows + 4 viewports | All passed | 0 | 0 | Local `127.0.0.1:8000` + `127.0.0.1:5173` |
+| **Production Playwright E2E** (`https://fogguard.amplify.app`) | `playwright` (Chromium) | 6 scenarios + monitoring + isolation + mobile | Passed (`api_calls=23`) | 0 | 0 | Live AWS API (`82p97ju36j.execute-api.ap-south-1.amazonaws.com`); direct `/planner` & page reload returned `404` pending Amplify SPA rewrite rule |
+| Live AWS API Smoke Suite | `httpx` | 12 checks | 12 | 0 | 0 | Health (`dynamodb`), Scenarios A–F, `401`/`403` isolation, `LIVE` Open-Meteo, `MANUAL` (`alts=0`) |

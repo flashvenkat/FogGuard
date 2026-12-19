@@ -43,4 +43,6 @@ Winter fog across northern and central India turns routine rail connections into
 - **Tagline:** Navigate uncertainty. Arrive with confidence.
 - **Category:** TravelTech / Cloud Computing / Winter Safety
 - **AWS Services Used:** AWS Lambda, Amazon API Gateway (HTTP API), Amazon DynamoDB, Amazon EventBridge, Amazon SNS, Amazon CloudWatch, AWS SAM, AWS Amplify Hosting (target)
-- **GitHub URL:** `https://github.com/flashvenkat/FogGuard` *(pending user push)*
+- **GitHub URL:** `https://github.com/flashvenkat/FogGuard`
+- **Live Demo URL:** `https://fogguard.amplify.app`
+- **AWS API URL:** `https://82p97ju36j.execute-api.ap-south-1.amazonaws.com`

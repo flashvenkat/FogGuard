@@ -5,6 +5,12 @@
 
 *Disclaimer: FogGuard is an independent educational/hackathon project and is **not** an official Indian Railways, IRCTC, or CRIS/NTES service. It does not guarantee train arrival times, passenger safety, ticket availability, or successful connections.*
 
+## Live Production URLs
+- **Frontend (AWS Amplify):** https://fogguard.amplify.app
+- **Backend API (AWS API Gateway + Lambda):** https://82p97ju36j.execute-api.ap-south-1.amazonaws.com
+- **Health Endpoint:** https://82p97ju36j.execute-api.ap-south-1.amazonaws.com/api/v1/health
+- **GitHub Repository:** https://github.com/flashvenkat/FogGuard
+
 ## Problem Statement
 During winter, dense fog across northern India forces trains to run at restricted speeds, causing cascading delays. Passengers with connecting trains on separate tickets face fragmented status updates, stale delay reports, and no clear way to know whether their transfer buffer remains safe.
 
