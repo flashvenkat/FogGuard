@@ -129,22 +129,34 @@ class DynamoDBRepository(StorageRepository):
         self.alerts_tbl = ddb.Table(os.getenv("DYNAMODB_TABLE_ALERTS", "FogGuard-Alerts"))
 
     def save_journey(self, journey: JourneyRecord, owner_hash: str | None = None) -> None:
-        item: dict[str, Any] = {
-            "journeyId": journey.journeyId,
-            "monitoringEnabled": "true" if journey.monitoringEnabled else "false",
-            "expiresAt": journey.expiresAtEpoch,
-            "payload": journey.model_dump_json(),
-        }
         if owner_hash is not None:
-            item["ownerHash"] = owner_hash
-        else:
-            existing_owner = self.get_owner_hash(journey.journeyId)
-            if existing_owner:
-                item["ownerHash"] = existing_owner
-        self.journeys_tbl.put_item(Item=item)
+            self.journeys_tbl.put_item(
+                Item={
+                    "journeyId": journey.journeyId,
+                    "monitoringEnabled": "true" if journey.monitoringEnabled else "false",
+                    "expiresAt": journey.expiresAtEpoch,
+                    "ownerHash": owner_hash,
+                    "payload": journey.model_dump_json(),
+                }
+            )
+            return
+
+        # Atomic UpdateItem preserves existing ownerHash without relying on a prior read
+        self.journeys_tbl.update_item(
+            Key={"journeyId": journey.journeyId},
+            UpdateExpression="SET monitoringEnabled = :m, expiresAt = :e, payload = :p",
+            ExpressionAttributeValues={
+                ":m": "true" if journey.monitoringEnabled else "false",
+                ":e": journey.expiresAtEpoch,
+                ":p": journey.model_dump_json(),
+            },
+        )
 
     def get_journey(self, journey_id: str) -> JourneyRecord | None:
-        resp = self.journeys_tbl.get_item(Key={"journeyId": journey_id})
+        resp = self.journeys_tbl.get_item(
+            Key={"journeyId": journey_id},
+            ConsistentRead=True,
+        )
         item = resp.get("Item")
         if not item:
             return None
@@ -154,6 +166,7 @@ class DynamoDBRepository(StorageRepository):
         resp = self.journeys_tbl.get_item(
             Key={"journeyId": journey_id},
             ProjectionExpression="ownerHash",
+            ConsistentRead=True,
         )
         item = resp.get("Item")
         return item.get("ownerHash") if item else None

@@ -14,8 +14,9 @@ During winter, dense fog across northern India forces trains to run at restricte
 - **Fog & Visibility Context:** Integrates Open-Meteo hourly visibility and WMO fog codes (`45`, `48`) as contextual uncertainty—never fabricating train delays from weather alone.
 - **Source Transparency:** Every data point is tagged `LIVE`, `CACHED`, `MANUAL`, `DEMO`, or `UNAVAILABLE` with timestamps.
 - **Schedule-Based Alternatives:** Ranks feasible onward alternatives, explicitly labelled *"Schedule-based alternative — availability not verified"*, with official IRCTC links.
+- **In-App Monitoring & Alerts:** Reassesses user-entered or demo railway information, weather visibility, and data freshness with SHA-256 deduplicated in-app alerts. (Public SNS email subscriptions are disabled until per-recipient verification is implemented; SNS is restricted to an admin-controlled test topic.)
 - **6 Deterministic Demo Scenarios:** Safe, Tight, Likely Missed, Stale Data, Weather Unavailable, and Midnight Crossing.
-- **Multilingual & Accessible UI:** English, Hindi, and Telugu support, plus high-contrast mode and reduced-motion compliance.
+- **Multilingual & Accessible UI:** English (complete) plus Hindi and Telugu (primary navigation and core risk/buffer labels), high-contrast mode, and reduced-motion compliance.
 
 ## Architecture & AWS Services
 ```
@@ -26,13 +27,13 @@ Amazon API Gateway (HTTP API) ──▶ AWS Lambda (Python 3.12 + FastAPI + Mang
                                         │
         ┌───────────────────────────────┼───────────────────────────────┐
         ▼                               ▼                               ▼
-Amazon DynamoDB (4 Tables + TTL)  Open-Meteo API (CC-BY 4.0)   Amazon SNS (Alerts)
+Amazon DynamoDB (3 Tables + TTL)  Open-Meteo API (CC-BY 4.0)   Amazon SNS (Admin Test Topic)
         ▲
         │
 Amazon EventBridge (15-min Scheduled Sweep Lambda)
 ```
 
-- **Authored in `infrastructure/template.yaml`:** API Gateway HTTP API, 2 Python Lambdas, 4 DynamoDB tables (`PAY_PER_REQUEST` + TTL), EventBridge 15-minute schedule, SNS Topic, and CloudWatch Log Groups (14-day retention).
+- **Authored in `infrastructure/template.yaml`:** API Gateway HTTP API (with `DefaultRouteSettings` throttling), 2 Python Lambdas, 3 DynamoDB tables (`Journeys` with `monitoring-index` GSI, `Assessments`, `Alerts`, all `PAY_PER_REQUEST` + TTL), EventBridge 15-minute schedule, SNS Topic (public email disabled), and CloudWatch Log Groups (14-day retention).
 - **Local Verification:** Fully runnable locally using FastAPI + `MemoryRepository` + Vite dev server.
 
 ## Quick Start (Verified Local Commands)

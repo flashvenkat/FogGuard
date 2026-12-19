@@ -261,3 +261,50 @@ def test_12_cached_weather_freshness_recalculated():
     assert cached_resp.sourceMetadata.sourceType == SourceType.CACHED
     assert cached_resp.sourceMetadata.freshness == FreshnessLevel.STALE
     assert (cached_resp.sourceMetadata.ageMinutes or 0) >= 199
+
+
+def test_13_dynamodb_update_preserves_owner_hash_under_stale_read(monkeypatch):
+    from app.repositories.storage import DynamoDBRepository
+
+    class FakeTable:
+        def __init__(self):
+            self.rows = {}
+            self.consistent_reads = []
+
+        def put_item(self, Item):
+            self.rows[Item["journeyId"]] = dict(Item)
+
+        def update_item(self, Key, UpdateExpression, ExpressionAttributeValues):
+            row = self.rows[Key["journeyId"]]
+            row["monitoringEnabled"] = ExpressionAttributeValues[":m"]
+            row["expiresAt"] = ExpressionAttributeValues[":e"]
+            row["payload"] = ExpressionAttributeValues[":p"]
+
+        def get_item(self, Key, ProjectionExpression=None, ConsistentRead=False):
+            self.consistent_reads.append(ConsistentRead)
+            # Simulate stale eventual read if ConsistentRead is False
+            if not ConsistentRead:
+                return {}
+            item = self.rows.get(Key["journeyId"])
+            return {"Item": dict(item)} if item else {}
+
+    fake_journeys = FakeTable()
+    repo = DynamoDBRepository.__new__(DynamoDBRepository)
+    repo.journeys_tbl = fake_journeys
+    repo.assessments_tbl = FakeTable()
+    repo.alerts_tbl = FakeTable()
+
+    now = datetime(2026, 12, 20, 1, 0, tzinfo=timezone.utc)
+    arr = datetime(2026, 12, 20, 6, 30, tzinfo=IST)
+    dep = datetime(2026, 12, 20, 8, 30, tzinfo=IST)
+    j = _make_journey(arr, dep, now_utc=now)
+
+    repo.save_journey(j, owner_hash="sess_original_owner_hash")
+    j.monitoringEnabled = True
+    # Subsequent update without owner_hash must use UpdateItem and preserve ownerHash
+    repo.save_journey(j)
+
+    assert repo.get_owner_hash(j.journeyId) == "sess_original_owner_hash"
+    loaded = repo.get_journey(j.journeyId)
+    assert loaded is not None and loaded.monitoringEnabled is True
+    assert all(cr is True for cr in fake_journeys.consistent_reads)
