@@ -275,6 +275,18 @@ def assess_connection_risk(
         )
 
     warnings: list[str] = list(quality_notes)
+    if onward_dep_utc < sched_arr_utc:
+        warnings.append(
+            "Contradictory schedule: onward departure is earlier than scheduled incoming arrival. Verify travel dates."
+        )
+        factors.append(
+            RiskFactor(
+                code="CONTRADICTORY_SCHEDULE",
+                label="Contradictory schedule timestamps",
+                impact="CRITICAL",
+                detail="Onward departure time is earlier than incoming scheduled arrival.",
+            )
+        )
     if conservative_buffer < 0 <= nominal_buffer:
         warnings.append(
             "Nominal buffer is positive, but arrival uncertainty pushes the conservative buffer negative."

@@ -129,6 +129,19 @@ export function DashboardPage({
 
         <p className="text-sm leading-relaxed text-slate-200">{assessment.explanation}</p>
 
+        {assessment.recommendedActions.length > 0 && (
+          <div className="rounded-lg border border-sky-500/40 bg-[#081421]/80 p-4 space-y-1.5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+              Recommended Next Action
+            </div>
+            <ul className="space-y-1 text-sm text-slate-100">
+              {assessment.recommendedActions.map((act) => (
+                <li key={act}>• {act}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-3 pt-1">
           {journey.scenarioId && (
             <button

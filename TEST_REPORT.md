@@ -1,4 +1,4 @@
-# Test Report — FogGuard
+# Test Report — FogGuard (Phase 2 Verified)
 
 **Execution Date:** 2026-12-19 IST  
 
@@ -6,20 +6,19 @@
 
 | Suite | Tool | Executed | Passed | Failed | Skipped | Notes |
 |---|---|---|---|---|---|---|
-| Backend Unit & API Integration | `pytest` | 14 | 14 | 0 | 0 | Ran in `FogGuard/backend` (0.74s) |
-| Frontend Typecheck & Production Build | `tsc -b && vite build` | 1 | 1 | 0 | 0 | Built `dist/` in 2.08s |
-| Frontend Component & UI Tests | `vitest` | 3 | 3 | 0 | 0 | Ran in `FogGuard/frontend` (3.20s) |
-| Live FastAPI Smoke Test | `uvicorn` + `Invoke-RestMethod` | 3 endpoints | 3 | 0 | 0 | Verified `/health`, `/demo/scenarios`, `/demo/scenarios/scenario-b-tight/start` |
+| Backend Unit, Security & API Integration | `pytest` | 29 | 29 | 0 | 0 | Ran in `FogGuard/backend` (1.40s) |
+| Frontend Typecheck & Production Build | `tsc -b && vite build` | 1 | 1 | 0 | 0 | Built `dist/` in 4.38s |
+| Frontend Component & UI Tests | `vitest` | 3 | 3 | 0 | 0 | Ran in `FogGuard/frontend` (4.96s) |
+| Playwright E2E Browser & Visual Audit | `playwright` (Chromium) | 12 flows + 4 viewports | All passed | 0 | 0 | Tested against live FastAPI (`127.0.0.1:8000`) + Vite (`127.0.0.1:5173`) |
+| Live Open-Meteo Weather Check | `httpx` | 5 stations | 5 | 0 | 0 | Verified `NDLS`, `CNB`, `LKO`, `PRYJ`, `BSB` |
+| Secret Scan | `git grep` | 1 | 0 matches | 0 | 0 | Zero AWS keys / private keys in tracked files |
 
-## Covered Scenarios
-- Positive buffer (`LOW` risk, `HIGH` confidence)
-- Negative buffer (`CRITICAL` risk)
-- Midnight crossing UTC/IST (`23:40 IST` → `00:55 IST` next day)
-- Missing incoming delay (`UNKNOWN` risk, `INSUFFICIENT_DATA` confidence)
-- Stale railway update (`LOW` confidence, explicit stale warning)
-- Weather provider failure (`UNAVAILABLE` weather, core railway assessment preserved)
-- Onward train delay & mobility extra time
-- Deterministic alternative ranking & `"availability not verified"` label
-- Alert deduplication & cooldown
-- Invalid input rejection (`422`)
-- Frontend landing, risk/confidence badges, and source metadata badge
+## Visual Screenshots Captured (`assets/screenshots/`)
+- `01_landing_desktop_1440x900.png`
+- `02_planner_desktop_1440x900.png`
+- `03_dashboard_desktop_1440x900.png`
+- `04_alternatives_laptop_1366x768.png`
+- `05_monitoring_desktop_1440x900.png`
+- `06_landing_laptop_1366x768.png`
+- `06_landing_tablet_768x1024.png`
+- `06_landing_mobile_390x844.png`

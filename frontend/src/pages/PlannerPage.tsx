@@ -79,7 +79,7 @@ export function PlannerPage({ onJourneyLoaded }: PlannerPageProps) {
           trainName: incName,
           scheduledTime: `${incArrTime}:00+05:30`,
           reportedDelayMinutes: incDelay === "" ? null : Number(incDelay),
-          delayUpdatedAt: new Date().toISOString(),
+          delayUpdatedAt: incDelay === "" ? null : new Date().toISOString(),
         },
         onwardTrain: {
           trainNumber: onwNumber,

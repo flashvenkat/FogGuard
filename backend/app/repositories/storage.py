@@ -117,10 +117,11 @@ class DynamoDBRepository(StorageRepository):
         return JourneyRecord.model_validate_json(item["payload"])
 
     def list_monitored_journeys(self) -> list[JourneyRecord]:
-        from boto3.dynamodb.conditions import Attr
+        from boto3.dynamodb.conditions import Key
 
-        resp = self.journeys_tbl.scan(
-            FilterExpression=Attr("monitoringEnabled").eq("true")
+        resp = self.journeys_tbl.query(
+            IndexName="monitoring-index",
+            KeyConditionExpression=Key("monitoringEnabled").eq("true"),
         )
         return [
             JourneyRecord.model_validate_json(it["payload"])
@@ -175,9 +176,13 @@ class DynamoDBRepository(StorageRepository):
         ]
 
     def save_preferences(self, prefs: NotificationPreferences) -> None:
+        import time
+
         self.journeys_tbl.put_item(
             Item={
                 "journeyId": f"PREFS#{prefs.journeyId}",
+                "monitoringEnabled": "false",
+                "expiresAt": int(time.time()) + 3 * 86400,
                 "payload": prefs.model_dump_json(),
             }
         )

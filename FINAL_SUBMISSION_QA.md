@@ -1,16 +1,18 @@
 # Final Submission QA — FogGuard (AWS Winter Hacks 2026)
 
 **Audit Date:** 2026-12-19 IST  
-**Auditor:** Autonomous Engineering Team  
+**Baseline Tag:** `phase1-checkpoint-9c8aead`  
 
-## Independent Verification Findings
+## Feature & Readiness Matrix
 
-| Area | Status | Severity | Notes / Evidence |
-|---|---|---|---|
-| **Core P0 Functionality** | VERIFIED | — | Journey creation, 6 demo scenarios, risk/confidence separation, weather context, alternatives, monitoring & alerts all working locally. |
-| **Data Honesty & Transparency** | VERIFIED | — | Every response tags `LIVE` / `CACHED` / `MANUAL` / `DEMO` / `UNAVAILABLE`; heuristic index is explicitly labelled non-probabilistic. |
-| **Backend & Frontend Tests** | VERIFIED | — | 14/14 `pytest` passed; `tsc -b && vite build` passed; 3/3 `vitest` passed; live `uvicorn` smoke check passed. |
-| **Security & Privacy** | VERIFIED | — | No secrets committed; `.gitignore` excludes `.env`; no Aadhaar/PNR/payment collection; restricted CORS. |
-| **AWS Cloud Deployment** | BLOCKED (User Action Required) | High | `infrastructure/template.yaml` and `lambda_handler.py` are complete, but `aws` CLI and `sam` CLI are not installed locally and no AWS credentials are configured. |
-| **GitHub Remote Push** | BLOCKED (User Action Required) | Medium | Local Git repository initialized; `gh` CLI config access is denied inside sandbox, so remote push to `flashvenkat/FogGuard` requires host terminal execution. |
-| **Demo Video Recording** | PENDING (User Action Required) | Medium | Script (`submission/DEMO_VIDEO_SCRIPT.md`) and checklist ready; screen recording & <3 min MP4 upload require user capture. |
+| Feature / Area | Implemented | Tested | Deployed | Evidence | Remaining Blocker |
+|---|---|---|---|---|---|
+| Connection Risk & Confidence Engine | Yes | 29/29 `pytest` | Local | `backend/app/risk_engine/engine.py`, `TEST_REPORT.md` | None |
+| Open-Meteo Live Weather & Fog | Yes | 5 stations live | Local | `backend/app/providers/weather.py` | None |
+| Demo Scenarios (A–F) & Manual Entry | Yes | Playwright E2E | Local | `data/demo/scenarios.json`, `PlannerPage.tsx` | None |
+| Alternative Journey Engine | Yes | `pytest` + E2E | Local | `backend/app/services/alternatives.py` | None |
+| Session Ownership (`X-Session-Token`) | Yes | `pytest` (`403` test) | Local | `backend/app/api/routes.py` | None |
+| Frontend Dashboard & EN/HI/TE UI | Yes | `vite build`, `vitest`, E2E | Local | `frontend/src/`, `assets/screenshots/` | None |
+| AWS SAM IaC & DynamoDB GSI/TTL | Yes | Audited (`SAM_AUDIT.md`) | **No** | `infrastructure/template.yaml` | `aws` & `sam` CLIs not installed + no AWS credentials + cost approval |
+| GitHub Repository Publication | Local Git | Secret scan clean | **No** | Local Git repo | `gh` CLI auth blocked in sandbox; push from host terminal |
+| Demo Video (<3 min) | Script & Checklist | — | **No** | `submission/DEMO_VIDEO_SCRIPT.md` | Screen recording & upload by user |

@@ -8,10 +8,28 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
+function getSessionToken(): string {
+  const key = "fogguard_session_token";
+  try {
+    let tok = window.localStorage.getItem(key);
+    if (!tok) {
+      tok =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `sess-${Math.random().toString(36).slice(2, 14)}`;
+      window.localStorage.setItem(key, tok);
+    }
+    return tok;
+  } catch {
+    return "anonymous-session";
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(`${API_BASE}${path}`, {
     headers: {
       "Content-Type": "application/json",
+      "X-Session-Token": getSessionToken(),
       ...(init?.headers ?? {}),
     },
     ...init,

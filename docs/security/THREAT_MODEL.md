@@ -2,6 +2,7 @@
 
 | Threat / Risk | Category | Mitigation Implemented | Residual Risk |
 |---|---|---|---|
+| **IDOR / Unauthorized Journey Access** | Broken Access Control | Scoped `X-Session-Token` ownership binding on journey creation; `403 Forbidden` on mismatched/missing tokens for private journeys; `/monitoring/run` scoped to caller session. | Browser `localStorage` session model (no user accounts) |
 | **Unauthorized CORS origin** | API Abuse | Restricted `FOGGUARD_CORS_ORIGINS` env var; `allow_credentials=False`; explicit `GET/POST/PATCH/OPTIONS` | Local dev allows `localhost:5173` |
 | **Injection / Malformed Inputs** | Input Validation | Pydantic v2 strict field types, regex date validation (`YYYY-MM-DD`), integer bounds (`ge=0, le=1440`) | None in current surface |
 | **XSS via User-Entered Train Names** | Client Injection | React JSX automatic escaping; no `dangerouslySetInnerHTML` | None |

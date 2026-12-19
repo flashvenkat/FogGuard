@@ -49,6 +49,7 @@ Resources:
         AllowHeaders:
           - Content-Type
           - X-Request-Id
+          - X-Session-Token
 
   FogGuardApiFunction:
     Type: AWS::Serverless::Function
@@ -122,9 +123,18 @@ Resources:
       AttributeDefinitions:
         - AttributeName: journeyId
           AttributeType: S
+        - AttributeName: monitoringEnabled
+          AttributeType: S
       KeySchema:
         - AttributeName: journeyId
           KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: monitoring-index
+          KeySchema:
+            - AttributeName: monitoringEnabled
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
       TimeToLiveSpecification:
         AttributeName: expiresAt
         Enabled: true

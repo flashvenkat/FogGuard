@@ -139,15 +139,31 @@ class OpenMeteoWeatherProvider(WeatherProvider):
             dew_list = hourly.get("dew_point_2m") or []
             time_list = hourly.get("time") or []
 
-            visibility_m = float(vis_list[0]) if vis_list and vis_list[0] is not None else None
-            dew_c = float(dew_list[0]) if dew_list and dew_list[0] is not None else None
-            wmo = current.get("weather_code")
             obs_str = current.get("time") or (time_list[0] if time_list else None)
             obs_at = (
                 datetime.fromisoformat(obs_str).replace(tzinfo=timezone.utc)
                 if obs_str
                 else now_utc
             )
+
+            # Align hourly index to the current UTC hour rather than always taking index 0
+            hour_idx = 0
+            if time_list:
+                target_hour = obs_at.strftime("%Y-%m-%dT%H:00")
+                if target_hour in time_list:
+                    hour_idx = time_list.index(target_hour)
+
+            visibility_m = (
+                float(vis_list[hour_idx])
+                if hour_idx < len(vis_list) and vis_list[hour_idx] is not None
+                else None
+            )
+            dew_c = (
+                float(dew_list[hour_idx])
+                if hour_idx < len(dew_list) and dew_list[hour_idx] is not None
+                else None
+            )
+            wmo = current.get("weather_code")
             freshness, age_min = compute_weather_freshness(obs_at, now_utc)
             notes = ["Live observation from Open-Meteo (CC-BY 4.0)."]
             if visibility_m is None:

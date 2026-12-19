@@ -8,17 +8,43 @@ import { AlternativesPage } from "./pages/AlternativesPage";
 import { MonitoringPage } from "./pages/MonitoringPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
 import { AboutPage } from "./pages/AboutPage";
+import { api } from "./services/api";
 import type { JourneyDetailResponse } from "./types/fogguard";
 import type { LangCode } from "./utils/i18n";
+
+const ACTIVE_JOURNEY_KEY = "fogguard_active_journey_id";
 
 export function App() {
   const [lang, setLang] = useState<LangCode>("en");
   const [highContrast, setHighContrast] = useState(false);
   const [activeDetail, setActiveDetail] = useState<JourneyDetailResponse | null>(null);
 
+  const handleJourneyLoaded = (detail: JourneyDetailResponse) => {
+    setActiveDetail(detail);
+    try {
+      window.sessionStorage.setItem(ACTIVE_JOURNEY_KEY, detail.journey.journeyId);
+    } catch {
+      // ignore storage failure
+    }
+  };
+
   useEffect(() => {
     document.documentElement.classList.toggle("high-contrast", highContrast);
   }, [highContrast]);
+
+  useEffect(() => {
+    if (activeDetail) return;
+    try {
+      const savedId = window.sessionStorage.getItem(ACTIVE_JOURNEY_KEY);
+      if (savedId) {
+        api.getJourney(savedId).then(setActiveDetail).catch(() => {
+          window.sessionStorage.removeItem(ACTIVE_JOURNEY_KEY);
+        });
+      }
+    } catch {
+      // ignore storage failure
+    }
+  }, [activeDetail]);
 
   return (
     <BrowserRouter>
@@ -33,11 +59,11 @@ export function App() {
         <Routes>
           <Route
             path="/"
-            element={<LandingPage lang={lang} onJourneyLoaded={setActiveDetail} />}
+            element={<LandingPage lang={lang} onJourneyLoaded={handleJourneyLoaded} />}
           />
           <Route
             path="/planner"
-            element={<PlannerPage onJourneyLoaded={setActiveDetail} />}
+            element={<PlannerPage onJourneyLoaded={handleJourneyLoaded} />}
           />
           <Route
             path="/dashboard"
@@ -45,7 +71,7 @@ export function App() {
               <DashboardPage
                 lang={lang}
                 activeDetail={activeDetail}
-                onJourneyLoaded={setActiveDetail}
+                onJourneyLoaded={handleJourneyLoaded}
               />
             }
           />
@@ -55,7 +81,7 @@ export function App() {
               <DashboardPage
                 lang={lang}
                 activeDetail={activeDetail}
-                onJourneyLoaded={setActiveDetail}
+                onJourneyLoaded={handleJourneyLoaded}
               />
             }
           />
@@ -68,7 +94,7 @@ export function App() {
             element={
               <MonitoringPage
                 activeDetail={activeDetail}
-                onJourneyLoaded={setActiveDetail}
+                onJourneyLoaded={handleJourneyLoaded}
               />
             }
           />
