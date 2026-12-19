@@ -6,7 +6,7 @@
 *Disclaimer: FogGuard is an independent educational/hackathon project and is **not** an official Indian Railways, IRCTC, or CRIS/NTES service. It does not guarantee train arrival times, passenger safety, ticket availability, or successful connections.*
 
 ## Live Production URLs
-- **Frontend (AWS Amplify):** https://fogguard.amplify.app
+- **Frontend (AWS Amplify Gen 3, HashRouter):** https://fogguard.amplify.app (e.g., `https://fogguard.amplify.app/#/planner`)
 - **Backend API (AWS API Gateway + Lambda):** https://82p97ju36j.execute-api.ap-south-1.amazonaws.com
 - **Health Endpoint:** https://82p97ju36j.execute-api.ap-south-1.amazonaws.com/api/v1/health
 - **GitHub Repository:** https://github.com/flashvenkat/FogGuard
