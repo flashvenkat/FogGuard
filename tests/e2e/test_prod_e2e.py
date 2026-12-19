@@ -39,11 +39,11 @@ def run_prod_e2e() -> None:
             else None,
         )
 
-        # 1. Verify SPA direct route navigation (/planner, /methodology, /about)
+        # 1. Verify HashRouter direct route navigation (/#/planner, /#/methodology, /#/about)
         for route, expected in [
-            ("/planner", "Scenario A: Safe Connection"),
-            ("/methodology", "Risk vs. Confidence Separation"),
-            ("/about", "About FogGuard"),
+            ("/#/planner", "Scenario A: Safe Connection"),
+            ("/#/methodology", "Risk vs. Confidence Separation"),
+            ("/#/about", "About FogGuard"),
         ]:
             page.goto(f"{PROD_URL}{route}", wait_until="networkidle")
             page.wait_for_selector(f"text={expected}")
